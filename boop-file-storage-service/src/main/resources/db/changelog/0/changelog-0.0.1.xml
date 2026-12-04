@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="1" author="alex">
+        <createTable tableName="stored_file">
+            <column name="id" type="bigserial" remarks="ID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="version" type="bigint" remarks="Version">
+                <constraints nullable="false"/>
+            </column>
+            <column name="creation_date" type="timestamp" remarks="Creation date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modify_date" type="timestamp" remarks="Modify date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="document_name" type="varchar(255)" remarks="Document name">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="text" remarks="Description"/>
+            <column name="document_type" type="varchar(50)" remarks="Document type">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="bigint" remarks="Owner user id">
+                <constraints nullable="false"/>
+            </column>
+            <column name="mime_type" type="varchar(100)" remarks="MIME type"/>
+            <column name="file_size" type="bigint" remarks="File size in bytes">
+                <constraints nullable="false"/>
+            </column>
+            <column name="s3_key" type="varchar(512)" remarks="S3 object key">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex indexName="idx_stored_file_user_id" tableName="stored_file">
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,4 +1,15 @@
 services:
+  floci-aws:
+    image: floci/floci:latest
+    container_name: floci-aws
+    ports:
+      - "4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - $PWD/floci-aws/data:/app/data
+    environment:
+      FLOCI_STORAGE_MODE: hybrid
+
   zipkin-server:
     image: openzipkin/zipkin
 #    restart: always
@@ -359,6 +370,30 @@ services:
         - $PWD/config-rep:/config-rep
     depends_on:
       - keycloak
+
+  file-storage:
+    build: boop-file-storage-service
+    image: file-storage-domain/boop-file-storage-service
+    container_name: boop-file-storage-service
+    mem_limit: 512m
+    environment:
+      - LOGGING_CONFIG=/config-rep/logback-spring.xml
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-file-storage-service.yml
+      - POSTGRES_PASSWORD=${POSTGRES_FILE_STORAGE_PASSWORD}
+      - POSTGRES_USER=${POSTGRES_FILE_STORAGE_USER}
+      - POSTGRES_DB=${POSTGRES_DATABASE_FILE_STORAGE}
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_ENDPOINT=${AWS_S3_ENDPOINT}
+    volumes:
+      - $PWD/config-rep:/config-rep
+    ports:
+      - "8089:80"
+    depends_on:
+      - postgres
+      - floci-aws
 
   keycloak-admin:
     build: boop-keycloak-admin
