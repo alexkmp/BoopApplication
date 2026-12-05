@@ -40,9 +40,12 @@ out/
 
 .env
 os-data/
+floci-aws/
 kafka/
 keycloak/
 keystore/
 postgres/pg_volume
 redis/data
 sql_scripts/
+.DS_Store
+description.md

@@ -1,0 +1,85 @@
+server.port: 8084
+
+spring:
+  application:
+    name: boop-file-storage-service
+  http:
+    codec:
+      log-request-details: true
+      max-in-memory-size: 50MB
+  datasource:
+    url: jdbc:postgresql://${db.host}:5432/${POSTGRES_DB}?sslmode=disable
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/changelog-master.xml
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:us-east-1}
+      credentials:
+        access-key: ${AWS_ACCESS_KEY:local}
+        secret-key: ${AWS_SECRET_KEY:local}
+      s3:
+        endpoint: ${AWS_S3_ENDPOINT:http://localhost:4566}
+  info:
+    developer:
+      name: Alex Kumpel
+      email: deathkid777@gmail.com
+    api:
+      version: 1.0
+
+file-storage:
+  s3:
+    bucket: ${AWS_S3_BUCKET:boop-file-storage}
+
+management:
+  endpoints:
+    web:
+      base-path: /file-storage-actuator
+      exposure:
+        include: "*"
+  endpoint:
+    configprops:
+      show-values: always
+    health:
+      show-details: always
+      status:
+        order: events-down, fatal, down, out-of-service, unknown, up
+    shutdown:
+      enabled: true
+    info:
+      env:
+        enabled: true
+
+db.host: localhost
+
+logging:
+  level:
+    org.springframework.security: INFO
+    org.springframework.web: INFO
+    org.springframework.boot.autoconfigure: INFO
+
+springdoc:
+  packages-to-scan: com.boop.filestorage
+  paths-to-match: /**
+  cache.disabled: true
+  api-docs:
+    path: /file-storage/openapi/v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /file-storage/openapi/swagger-ui.html
+
+---
+spring.config.activate.on-profile: docker
+server.port: 80
+db.host: postgres
+spring.cloud.aws.s3.endpoint: ${AWS_S3_ENDPOINT:http://floci-aws:4566}
+
+---
+spring.config.activate.on-profile: prod
+db.host: host.minikube.internal
