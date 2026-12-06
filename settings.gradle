@@ -1,3 +1,7 @@
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 rootProject.name = 'boop-application'
 include 'boop-api', 'boop-core', 'boop-security-oauth2',
         'boop-owner-gateway', 'boop-bff-owner', 'boop-pet-owners',
