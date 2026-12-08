@@ -1,6 +1,6 @@
 # BoopApplication
 
-A pet-care service marketplace built as a microservice system on Java 21 and Spring Boot 4.
+A pet-care service marketplace built as a microservice system on Java 25 and Spring Boot 4.
 
 Pet owners can use the service marketplace to find pet sitters, vets, and other specialists, keep a pet diary with medical examinations and actions, and manage their pets' profiles. Pet-care specialists can offer their services, list specializations and work experience, and bid on job requests posted by pet owners.
 
@@ -52,7 +52,7 @@ Supporting services: Zipkin (9411), PostgreSQL (5432), Redis (6379), Keycloak (8
 
 ## Tech stack
 
-Java 21, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring Cloud Gateway, gRPC + protobuf, Kafka (KRaft), PostgreSQL + Spring Data JPA (+ hypersistence-utils) + Liquibase, Redis, Keycloak / OAuth2 / JWT, Lombok, springdoc-openapi (Swagger UI), Micrometer + Prometheus + Zipkin, OpenSearch + Logstash, Docker Compose.
+Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring Cloud Gateway, gRPC + protobuf, Kafka (KRaft), PostgreSQL + Spring Data JPA (+ hypersistence-utils) + Liquibase, Redis, Keycloak / OAuth2 / JWT, Lombok, springdoc-openapi (Swagger UI), Micrometer + Prometheus + Zipkin, OpenSearch + Logstash, Docker Compose.
 
 ## Build and run
 

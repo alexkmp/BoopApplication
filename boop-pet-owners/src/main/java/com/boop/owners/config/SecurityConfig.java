@@ -1,41 +1,41 @@
 package com.boop.owners.config;
 
-import com.boop.jwt.converter.JwtConverter;
+import com.boop.jwt.converter.ServletJwtConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
-import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
-import org.springframework.security.config.web.server.ServerHttpSecurity;
-import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-@EnableWebFluxSecurity
-@EnableReactiveMethodSecurity
+@EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
-    private JwtConverter jwtConverter;
+    private ServletJwtConverter jwtConverter;
 
-    public SecurityConfig(JwtConverter jwtConverter) {
+    public SecurityConfig(ServletJwtConverter jwtConverter) {
         this.jwtConverter = jwtConverter;
     }
 
     @Bean
-    SecurityWebFilterChain securityFilterChain(ServerHttpSecurity http) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable())
-                .authorizeExchange (exchanges ->
-                exchanges.pathMatchers(
+                .authorizeHttpRequests(exchanges ->
+                exchanges.requestMatchers(
                                 "/headerrouting/**",
                                 "/owners-actuator/**",
                                 "/error/**",
                                 "/owners/openapi/**",
                                 "/owners/webjars/**",
                                 "/api/admin/**").permitAll()
-                        .pathMatchers(HttpMethod.POST, "/api/pet-owners").permitAll()
-//                        .pathMatchers(HttpMethod.GET, "/api/pet-owners/find").permitAll()
-                        .anyExchange().authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/pet-owners").permitAll()
+//                        .requestMatchers(HttpMethod.GET, "/api/pet-owners/find").permitAll()
+                        .anyRequest().authenticated()
                 )
-            .oauth2ResourceServer (oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter)))
+            .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter)))
             .build();
     }
 }

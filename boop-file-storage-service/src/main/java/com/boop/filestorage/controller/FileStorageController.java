@@ -10,9 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Mono;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -25,51 +24,47 @@ public class FileStorageController implements FileStorageOperations {
     private final FileStorageService fileStorageService;
 
     @Override
-    public Mono<FileMetadataResponse> upload(FilePart file, String userId, String documentName,
-                                             String description, String documentType) {
-        return fileStorageService.upload(file, Long.parseLong(userId), documentName, description, documentType)
-                .map(FileStorageController::toResponse);
+    public FileMetadataResponse upload(MultipartFile file, String userId, String documentName,
+                                       String description, String documentType) {
+        return toResponse(fileStorageService.upload(file, Long.parseLong(userId), documentName, description, documentType));
     }
 
     @Override
-    public Mono<List<FileMetadataResponse>> getUserFiles(Long userId) {
-        return Mono.fromCallable(() -> fileStorageService.getUserFiles(userId))
-                .map(files -> files.stream().map(FileStorageController::toResponse).toList());
+    public List<FileMetadataResponse> getUserFiles(Long userId) {
+        return fileStorageService.getUserFiles(userId).stream().map(FileStorageController::toResponse).toList();
     }
 
     @Override
-    public Mono<FileMetadataResponse> getById(Long id) throws BoopNotFoundException {
-        return Mono.fromCallable(() -> toResponse(fileStorageService.getFileMetadata(id)));
+    public FileMetadataResponse getById(Long id) throws BoopNotFoundException {
+        return toResponse(fileStorageService.getFileMetadata(id));
     }
 
     @Override
-    public Mono<ResponseEntity<byte[]>> download(Long id) throws BoopNotFoundException {
-        return Mono.fromCallable(() -> {
-            FileStorageService.DownloadedFile downloadedFile = fileStorageService.download(id);
-            String encodedName = URLEncoder.encode(downloadedFile.metadata().getDocumentName(), StandardCharsets.UTF_8)
-                    .replace("+", "%20");
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(
-                            downloadedFile.metadata().getMimeType() != null
-                                    ? downloadedFile.metadata().getMimeType()
-                                    : MediaType.APPLICATION_OCTET_STREAM_VALUE))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encodedName)
-                    .body(downloadedFile.content());
-        });
+    public ResponseEntity<byte[]> download(Long id) throws BoopNotFoundException {
+        FileStorageService.DownloadedFile downloadedFile = fileStorageService.download(id);
+        String encodedName = URLEncoder.encode(downloadedFile.metadata().getDocumentName(), StandardCharsets.UTF_8)
+                .replace("+", "%20");
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(
+                        downloadedFile.metadata().getMimeType() != null
+                                ? downloadedFile.metadata().getMimeType()
+                                : MediaType.APPLICATION_OCTET_STREAM_VALUE))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encodedName)
+                .body(downloadedFile.content());
     }
 
     @Override
-    public Mono<FileMetadataResponse> updateMetadata(Long id, FileMetadataUpdateRequest fileMetadataUpdateRequest) throws BoopNotFoundException {
-        return Mono.fromCallable(() -> toResponse(fileStorageService.updateMetadata(
+    public FileMetadataResponse updateMetadata(Long id, FileMetadataUpdateRequest fileMetadataUpdateRequest) throws BoopNotFoundException {
+        return toResponse(fileStorageService.updateMetadata(
                 id,
                 fileMetadataUpdateRequest.documentName(),
                 fileMetadataUpdateRequest.description(),
-                fileMetadataUpdateRequest.documentType())));
+                fileMetadataUpdateRequest.documentType()));
     }
 
     @Override
-    public Mono<Boolean> delete(Long id) {
-        return Mono.fromCallable(() -> fileStorageService.delete(id));
+    public Boolean delete(Long id) {
+        return fileStorageService.delete(id);
     }
 
     private static FileMetadataResponse toResponse(StoredFile storedFile) {

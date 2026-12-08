@@ -3,6 +3,9 @@ server.port: 8081
 spring:
   application:
     name: boop-pet-owners
+  threads:
+    virtual:
+      enabled: true
   http:
     codec:
       log-request-details: true

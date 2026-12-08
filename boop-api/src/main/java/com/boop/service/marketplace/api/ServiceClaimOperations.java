@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -27,8 +26,7 @@ public interface ServiceClaimOperations {
         @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @GetMapping
-    @ResponseBody
-    Mono<List<ServiceClaimResponse>> getAll();
+    List<ServiceClaimResponse> getAll();
 
     @Operation(
             summary = "Get service claim id",
@@ -40,8 +38,7 @@ public interface ServiceClaimOperations {
             @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @GetMapping("{id}")
-    @ResponseBody
-    Mono<ServiceClaimResponse> getById(@PathVariable Long id) throws BoopNotFoundException;
+    ServiceClaimResponse getById(@PathVariable Long id) throws BoopNotFoundException;
 
     @Operation(
             summary = "Create service claim",
@@ -52,8 +49,7 @@ public interface ServiceClaimOperations {
             @ApiResponse(responseCode = "200", description = "${api.responseCodes.ok.description}"),
     })
     @PostMapping()
-    @ResponseBody
-    Mono<ServiceClaimResponse> create(@RequestBody ServiceClaimRequest serviceClaimRequest);
+    ServiceClaimResponse create(@RequestBody ServiceClaimRequest serviceClaimRequest);
 
     @Operation(
             summary = "Update service claim",
@@ -65,8 +61,7 @@ public interface ServiceClaimOperations {
             @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @PutMapping("{id}")
-    @ResponseBody
-    Mono<ServiceClaimResponse> update(@PathVariable Long id, @RequestBody ServiceClaimRequest serviceClaimRequest) throws BoopNotFoundException;
+    ServiceClaimResponse update(@PathVariable Long id, @RequestBody ServiceClaimRequest serviceClaimRequest) throws BoopNotFoundException;
 
     @Operation(
             summary = "Delete service claim",
@@ -78,6 +73,5 @@ public interface ServiceClaimOperations {
             @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @DeleteMapping("{id}")
-    @ResponseBody
-    Mono<Boolean> delete(@PathVariable Long id);
+    Boolean delete(@PathVariable Long id);
 }
