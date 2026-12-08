@@ -3,6 +3,9 @@ server.port: 8083
 spring:
   application:
     name: boop-service-marketplace
+  threads:
+    virtual:
+      enabled: true
   http:
     codec:
       log-request-details: true

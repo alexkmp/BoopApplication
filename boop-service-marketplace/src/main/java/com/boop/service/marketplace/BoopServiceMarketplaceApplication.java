@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import reactor.core.publisher.Hooks;
 
 @SpringBootApplication
 @ComponentScan("com.boop.*")
@@ -18,6 +17,8 @@ import reactor.core.publisher.Hooks;
 @EnableKafka
 public class BoopServiceMarketplaceApplication {
 
+    // Required at startup: KeycloakApiService (boop-core) declares @GrpcClient(interceptors = ObservationGrpcClientInterceptor.class),
+    // and net.devh resolves the interceptor bean when creating the channel, even if the service never calls gRPC.
     @Bean
     public ObservationGrpcClientInterceptor interceptor(ObservationRegistry observationRegistry) {
         return new ObservationGrpcClientInterceptor(observationRegistry);
@@ -25,7 +26,6 @@ public class BoopServiceMarketplaceApplication {
 
     public static void main(String[] args)
     {
-        Hooks.enableAutomaticContextPropagation();
         SpringApplication.run(BoopServiceMarketplaceApplication.class, args);
     }
 }

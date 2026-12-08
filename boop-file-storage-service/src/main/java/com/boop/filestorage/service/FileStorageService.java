@@ -10,16 +10,13 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.buffer.DataBuffer;
-import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.MediaType;
-import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
@@ -37,14 +34,14 @@ public class FileStorageService {
     @Value("${file-storage.s3.bucket}")
     private String bucket;
 
-    public Mono<StoredFile> upload(FilePart file, Long userId, String documentName,
-                                   String description, String documentType) {
-        return DataBufferUtils.join(file.content())
-                .publishOn(Schedulers.boundedElastic())
-                .map(dataBuffer -> {
-                    byte[] content = toByteArray(dataBuffer);
-                    return store(content, file, userId, documentName, description, documentType);
-                });
+    public StoredFile upload(MultipartFile file, Long userId, String documentName,
+                             String description, String documentType) {
+        try {
+            byte[] content = file.getBytes();
+            return store(content, file, userId, documentName, description, documentType);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to read uploaded file " + file.getOriginalFilename(), e);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -89,12 +86,11 @@ public class FileStorageService {
         return true;
     }
 
-    private StoredFile store(byte[] content, FilePart file, Long userId, String documentName,
+    private StoredFile store(byte[] content, MultipartFile file, Long userId, String documentName,
                              String description, String documentType) {
-        String mimeType = Optional.ofNullable(file.headers().getContentType())
-                .map(MediaType::toString)
+        String mimeType = Optional.ofNullable(file.getContentType())
                 .orElse(MediaType.APPLICATION_OCTET_STREAM_VALUE);
-        String s3Key = userId + "/" + UUID.randomUUID() + "-" + file.filename();
+        String s3Key = userId + "/" + UUID.randomUUID() + "-" + file.getOriginalFilename();
 
         ensureBucketExists();
         s3Template.upload(bucket, s3Key, new ByteArrayInputStream(content),
@@ -123,13 +119,6 @@ public class FileStorageService {
             s3Template.createBucket(bucket);
             logger.info("Created S3 bucket {}", bucket);
         }
-    }
-
-    private byte[] toByteArray(DataBuffer dataBuffer) {
-        byte[] bytes = new byte[dataBuffer.readableByteCount()];
-        dataBuffer.read(bytes);
-        DataBufferUtils.release(dataBuffer);
-        return bytes;
     }
 
     public record DownloadedFile(StoredFile metadata, byte[] content) {

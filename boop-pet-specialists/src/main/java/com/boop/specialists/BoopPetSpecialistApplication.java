@@ -8,7 +8,6 @@ import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.kafka.annotation.EnableKafka;
-import reactor.core.publisher.Hooks;
 
 @SpringBootApplication
 @ComponentScan("com.boop.*")
@@ -23,7 +22,6 @@ public class BoopPetSpecialistApplication {
 
     public static void main(String[] args)
     {
-        Hooks.enableAutomaticContextPropagation();
         SpringApplication.run(BoopPetSpecialistApplication.class, args);
     }
 }

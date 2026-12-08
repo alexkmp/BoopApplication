@@ -49,4 +49,6 @@ redis/data
 sql_scripts/
 .DS_Store
 description.md
-planned_migration.md
+plan/
+.dsh/
+.vibe/

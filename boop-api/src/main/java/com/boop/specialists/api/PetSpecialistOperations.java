@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -28,8 +27,7 @@ public interface PetSpecialistOperations {
     })
     @SecurityRequirement(name = "Bearer Authentication")
     @GetMapping
-    @ResponseBody
-    Mono<List<PetSpecialistDataFullResponse>> getAll();
+    List<PetSpecialistDataFullResponse> getAll();
 
     @Operation(
             summary = "Get pet specialist by id",
@@ -42,8 +40,7 @@ public interface PetSpecialistOperations {
     })
     @SecurityRequirement(name = "Bearer Authentication")
     @GetMapping("{id}")
-    @ResponseBody
-    Mono<PetSpecialistDataFullResponse> getById(@PathVariable Long id) throws BoopNotFoundException;
+    PetSpecialistDataFullResponse getById(@PathVariable Long id) throws BoopNotFoundException;
 
     @Operation(
             summary = "Find pet specialist by login",
@@ -56,8 +53,7 @@ public interface PetSpecialistOperations {
     })
     @SecurityRequirement(name = "Bearer Authentication")
     @GetMapping("/find")
-    @ResponseBody
-    Mono<PetSpecialistDataFullResponse> findByLogin(@RequestParam("login") String login);
+    PetSpecialistDataFullResponse findByLogin(@RequestParam("login") String login);
 
     @Operation(
             summary = "Create pet specialist",
@@ -68,8 +64,7 @@ public interface PetSpecialistOperations {
             @ApiResponse(responseCode = "200", description = "${api.responseCodes.ok.description}"),
     })
     @PostMapping()
-    @ResponseBody
-    Mono<PetSpecialistDataFullResponse> create(@RequestBody PetSpecialistRequest petSpecialistRequest);
+    PetSpecialistDataFullResponse create(@RequestBody PetSpecialistRequest petSpecialistRequest);
 
     @Operation(
             summary = "Update pet specialist",
@@ -82,8 +77,7 @@ public interface PetSpecialistOperations {
     })
     @SecurityRequirement(name = "Bearer Authentication")
     @PutMapping("{id}")
-    @ResponseBody
-    Mono<PetSpecialistDataFullResponse> update(@PathVariable Long id, @RequestBody PetSpecialistRequest petSpecialistRequest) throws BoopNotFoundException;
+    PetSpecialistDataFullResponse update(@PathVariable Long id, @RequestBody PetSpecialistRequest petSpecialistRequest) throws BoopNotFoundException;
 
     @Operation(
             summary = "Delete pet specialist",
@@ -96,6 +90,5 @@ public interface PetSpecialistOperations {
     })
     @SecurityRequirement(name = "Bearer Authentication")
     @DeleteMapping("{id}")
-    @ResponseBody
-    Mono<Boolean> delete(@PathVariable Long id);
+    Boolean delete(@PathVariable Long id);
 }

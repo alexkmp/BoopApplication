@@ -3,10 +3,13 @@ server.port: 8084
 spring:
   application:
     name: boop-file-storage-service
-  http:
-    codec:
-      log-request-details: true
-      max-in-memory-size: 50MB
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
   datasource:
     url: jdbc:postgresql://${db.host}:5432/${POSTGRES_DB}?sslmode=disable
     username: ${POSTGRES_USER}

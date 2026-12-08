@@ -9,7 +9,6 @@ import com.boop.owners.persistence.PetOwnerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -22,38 +21,38 @@ public class PetOwnerController implements PetOwnerOperations {
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<List<PetOwnerDataFullResponse>> getAll() {
-        return Mono.just(petOwnerService.getAllPetOwners());
+    public List<PetOwnerDataFullResponse> getAll() {
+        return petOwnerService.getAllPetOwners();
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<PetOwnerDataFullResponse> getById(Long id) throws BoopNotFoundException {
-        return Mono.just(petOwnerService.getById(id));
+    public PetOwnerDataFullResponse getById(Long id) throws BoopNotFoundException {
+        return petOwnerService.getById(id);
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<PetOwnerDataFullResponse> findByLogin(String login) {
+    public PetOwnerDataFullResponse findByLogin(String login) {
         PetOwnerDataFullResponse response = petOwnerService.findByLogin(login);
         petOwnerEventProducer.sendMessage("byLogin","owner-topic", response);
-        return Mono.just(response);
+        return response;
     }
 
     @Override
-    public Mono<PetOwnerDataFullResponse> create(PetOwnerRequest petOwnerRequest) {
-        return Mono.just(petOwnerService.create(petOwnerRequest));
-    }
-
-    @Override
-    @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<PetOwnerDataFullResponse> update(Long id, PetOwnerRequest petOwnerRequest) throws BoopNotFoundException {
-        return Mono.just(petOwnerService.update(id, petOwnerRequest));
+    public PetOwnerDataFullResponse create(PetOwnerRequest petOwnerRequest) {
+        return petOwnerService.create(petOwnerRequest);
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<Boolean> delete(Long id) {
-        return Mono.just(petOwnerService.delete(id));
+    public PetOwnerDataFullResponse update(Long id, PetOwnerRequest petOwnerRequest) throws BoopNotFoundException {
+        return petOwnerService.update(id, petOwnerRequest);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('OWNER')")
+    public Boolean delete(Long id) {
+        return petOwnerService.delete(id);
     }
 }

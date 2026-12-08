@@ -9,9 +9,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Mono;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -29,9 +28,8 @@ public interface FileStorageOperations {
             @ApiResponse(responseCode = "400", description = "${api.responseCodes.badRequest.description}")
     })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseBody
-    Mono<FileMetadataResponse> upload(
-            @RequestPart("file") FilePart file,
+    FileMetadataResponse upload(
+            @RequestPart("file") MultipartFile file,
             @RequestPart("userId") String userId,
             @RequestPart("documentName") String documentName,
             @RequestPart(value = "description", required = false) String description,
@@ -46,8 +44,7 @@ public interface FileStorageOperations {
             @ApiResponse(responseCode = "200", description = "${api.responseCodes.ok.description}")
     })
     @GetMapping("/user/{userId}")
-    @ResponseBody
-    Mono<List<FileMetadataResponse>> getUserFiles(@PathVariable Long userId);
+    List<FileMetadataResponse> getUserFiles(@PathVariable Long userId);
 
     @Operation(
             summary = "Get file metadata",
@@ -59,8 +56,7 @@ public interface FileStorageOperations {
             @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @GetMapping("{id}")
-    @ResponseBody
-    Mono<FileMetadataResponse> getById(@PathVariable Long id) throws BoopNotFoundException;
+    FileMetadataResponse getById(@PathVariable Long id) throws BoopNotFoundException;
 
     @Operation(
             summary = "Download file",
@@ -72,8 +68,7 @@ public interface FileStorageOperations {
             @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @GetMapping("{id}/download")
-    @ResponseBody
-    Mono<ResponseEntity<byte[]>> download(@PathVariable Long id) throws BoopNotFoundException;
+    ResponseEntity<byte[]> download(@PathVariable Long id) throws BoopNotFoundException;
 
     @Operation(
             summary = "Update file metadata",
@@ -85,8 +80,7 @@ public interface FileStorageOperations {
             @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @PutMapping("{id}")
-    @ResponseBody
-    Mono<FileMetadataResponse> updateMetadata(@PathVariable Long id, @RequestBody FileMetadataUpdateRequest fileMetadataUpdateRequest) throws BoopNotFoundException;
+    FileMetadataResponse updateMetadata(@PathVariable Long id, @RequestBody FileMetadataUpdateRequest fileMetadataUpdateRequest) throws BoopNotFoundException;
 
     @Operation(
             summary = "Delete file",
@@ -98,6 +92,5 @@ public interface FileStorageOperations {
             @ApiResponse(responseCode = "404", description = "${api.responseCodes.notFound.description}")
     })
     @DeleteMapping("{id}")
-    @ResponseBody
-    Mono<Boolean> delete(@PathVariable Long id);
+    Boolean delete(@PathVariable Long id);
 }
