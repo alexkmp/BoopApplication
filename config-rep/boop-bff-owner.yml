@@ -3,9 +3,9 @@ server.port: 8081
 spring:
   application:
     name: boop-bff-owner
-  http:
-    codec:
-      log-request-details: true
+  threads:
+    virtual:
+      enabled: true
   info:
     developer:
       name: Alex Kumpel

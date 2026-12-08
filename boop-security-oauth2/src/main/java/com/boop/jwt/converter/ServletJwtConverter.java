@@ -21,9 +21,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Servlet (MVC) counterpart of the reactive {@link JwtConverter}.
- * Used by domain services migrated to the servlet stack; the reactive variant
- * stays for the WebFlux BFF/gateway services until stage 2 of the migration.
+ * Servlet (MVC) JWT converter: Keycloak resource roles + principal claim mapping,
+ * shared by all servlet-stack services of BoopApplication.
  */
 @Component
 public class ServletJwtConverter implements Converter<Jwt, AbstractAuthenticationToken> {

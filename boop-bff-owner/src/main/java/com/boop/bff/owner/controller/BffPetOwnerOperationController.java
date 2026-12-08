@@ -12,7 +12,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Mono;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,25 +23,25 @@ public class BffPetOwnerOperationController implements BffPetOwnerOperations {
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<PetOwnerInfoResponse> getLoggedOwnerInfo(Authentication auth) throws BoopNotFoundException {
+    public PetOwnerInfoResponse getLoggedOwnerInfo(Authentication auth) throws BoopNotFoundException {
         return petOwnerService.getLoggedOwnerInfo(auth);
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<PetOwnerDataFullResponse> create(PetOwnerRequest petOwnerRequest) {
+    public PetOwnerDataFullResponse create(PetOwnerRequest petOwnerRequest) {
         return null;
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<PetOwnerDataFullResponse> update(Long id, PetOwnerRequest petOwnerRequest, Authentication auth) throws BoopNotFoundException {
+    public PetOwnerDataFullResponse update(Long id, PetOwnerRequest petOwnerRequest, Authentication auth) throws BoopNotFoundException {
         return null;
     }
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
-    public Mono<Boolean> delete(Long id, Authentication auth) {
+    public Boolean delete(Long id, Authentication auth) {
         return null;
     }
 }

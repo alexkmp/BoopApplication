@@ -123,6 +123,8 @@ springdoc:
 
 logging:
   level:
+    com.boop.gateway: INFO
+    org.springframework.cloud.gateway: INFO
 #    org.springframework.cloud.gateway.route.RouteDefinitionRouteLocator: DEBUG
 #    org.springframework.cloud.gateway: DEBUG
 #    org.springframework.web.server.adapter.HttpWebHandlerAdapter: DEBUG

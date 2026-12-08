@@ -12,7 +12,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Mono;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,25 +23,25 @@ public class BffPetSpecialistOperationController implements BffPetSpecialistOper
 
     @Override
     @PreAuthorize("hasAnyRole('SPECIALIST')")
-    public Mono<PetSpecialistInfoResponse> getLoggedSpecialistInfo(Authentication auth) throws BoopNotFoundException {
+    public PetSpecialistInfoResponse getLoggedSpecialistInfo(Authentication auth) throws BoopNotFoundException {
         return petSpecialistService.getLoggedSpecialistInfo(auth);
     }
 
     @Override
     @PreAuthorize("hasAnyRole('SPECIALIST')")
-    public Mono<PetSpecialistDataFullResponse> create(PetSpecialistRequest petSpecialistRequest) {
+    public PetSpecialistDataFullResponse create(PetSpecialistRequest petSpecialistRequest) {
         return null;
     }
 
     @Override
     @PreAuthorize("hasAnyRole('SPECIALIST')")
-    public Mono<PetSpecialistDataFullResponse> update(Long id, PetSpecialistRequest petSpecialistRequest, Authentication auth) throws BoopNotFoundException {
+    public PetSpecialistDataFullResponse update(Long id, PetSpecialistRequest petSpecialistRequest, Authentication auth) throws BoopNotFoundException {
         return null;
     }
 
     @Override
     @PreAuthorize("hasAnyRole('SPECIALIST')")
-    public Mono<Boolean> delete(Long id, Authentication auth) {
+    public Boolean delete(Long id, Authentication auth) {
         return null;
     }
 }

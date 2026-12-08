@@ -11,11 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
-import reactor.core.publisher.Mono;
 
 import java.util.stream.Collectors;
-
-import static java.util.logging.Level.FINE;
 
 @Service
 @RequiredArgsConstructor
@@ -26,16 +23,17 @@ public class PetOwnerService {
     private final PetOwnerServiceIntegration petOwnerServiceIntegration;
     private final JwtUtils jwtUtils;
 
-    public Mono<PetOwnerInfoResponse> getLoggedOwnerInfo(Authentication auth) {
+    public PetOwnerInfoResponse getLoggedOwnerInfo(Authentication auth) {
         String login = jwtUtils.getPrincipalNameFromAuth(auth);
         String token = jwtUtils.getToken(auth);
-        return Mono.zip(
-                values -> createPetOwnerInfoResponse(
-                        (PetOwnerDataFullResponse) values[0], (KeycloakUserInfo) values[1]),
-                        petOwnerServiceIntegration.getPetOwner(login, token),
-                        petOwnerServiceIntegration.getPetOwnerKeycloakData(login)
-                ).doOnError(ex -> log.warn("getPetOwner failed: {}", ex.toString()))
-                .log(log.getName(), FINE);
+        try {
+            PetOwnerDataFullResponse ownerDataResponse = petOwnerServiceIntegration.getPetOwner(login, token);
+            KeycloakUserInfo ownerKeycloakData = petOwnerServiceIntegration.getPetOwnerKeycloakData(login);
+            return createPetOwnerInfoResponse(ownerDataResponse, ownerKeycloakData);
+        } catch (Exception ex) {
+            log.warn("getPetOwner failed: {}", ex.toString());
+            throw ex;
+        }
     }
 
     private PetOwnerInfoResponse createPetOwnerInfoResponse(PetOwnerDataFullResponse ownerDataResponse, KeycloakUserInfo ownerKeycloakData) {

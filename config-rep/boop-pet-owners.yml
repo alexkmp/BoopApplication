@@ -6,9 +6,6 @@ spring:
   threads:
     virtual:
       enabled: true
-  http:
-    codec:
-      log-request-details: true
   datasource:
     url: jdbc:postgresql://${db.host}:5432/${POSTGRES_DB}?sslmode=disable
     username: ${POSTGRES_USER}
