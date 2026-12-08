@@ -38,7 +38,9 @@ dependencies {
 	implementation project(':boop-security-oauth2')
 
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
-	implementation "org.springdoc:springdoc-openapi-starter-webflux-ui:${openApiVersion}"
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-restclient'
+	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${openApiVersion}"
 
 	implementation 'org.springframework.boot:spring-boot-starter-kafka'
 

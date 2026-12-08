@@ -6,8 +6,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Hooks;
+import org.springframework.web.client.RestClient;
 
 @SpringBootApplication
 @ComponentScan("com.boop.*")
@@ -19,15 +18,12 @@ public class BoopBffSpecialistApplication {
     }
 
     @Bean
-    public WebClient webClient(ObservationRegistry observationRegistry) {
-        return WebClient.builder().baseUrl("http://boop-pet-specialists")
-                .observationRegistry(observationRegistry)
-                .build();
+    public RestClient specialistClient(RestClient.Builder builder) {
+        return builder.baseUrl("http://boop-pet-specialists").build();
     }
 
     public static void main(String[] args)
     {
-        Hooks.enableAutomaticContextPropagation();
         SpringApplication.run(BoopBffSpecialistApplication.class, args);
     }
 }

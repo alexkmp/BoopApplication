@@ -4,7 +4,6 @@ import com.boop.exception.BoopNotFoundException;
 import com.boop.owners.api.PetOwnerOperations;
 import com.boop.owners.dto.PetOwnerRequest;
 import com.boop.owners.dto.PetOwnerDataFullResponse;
-import com.boop.owners.event.PetOwnerEventProducer;
 import com.boop.owners.persistence.PetOwnerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,7 +16,6 @@ import java.util.List;
 public class PetOwnerController implements PetOwnerOperations {
 
     private final PetOwnerService petOwnerService;
-    private final PetOwnerEventProducer petOwnerEventProducer;
 
     @Override
     @PreAuthorize("hasAnyRole('OWNER')")
@@ -35,7 +33,6 @@ public class PetOwnerController implements PetOwnerOperations {
     @PreAuthorize("hasAnyRole('OWNER')")
     public PetOwnerDataFullResponse findByLogin(String login) {
         PetOwnerDataFullResponse response = petOwnerService.findByLogin(login);
-        petOwnerEventProducer.sendMessage("byLogin","owner-topic", response);
         return response;
     }
 
