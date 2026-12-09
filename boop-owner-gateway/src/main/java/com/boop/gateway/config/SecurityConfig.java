@@ -4,32 +4,29 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
-import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
-import org.springframework.security.oauth2.client.oidc.web.server.logout.OidcClientInitiatedServerLogoutSuccessHandler;
-import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
-import org.springframework.security.web.server.SecurityWebFilterChain;
-import org.springframework.security.web.server.authentication.ServerAuthenticationSuccessHandler;
-import org.springframework.security.web.server.authentication.logout.ServerLogoutSuccessHandler;
-
-import java.net.URI;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 
 @Configuration
-@EnableWebFluxSecurity
+@EnableWebSecurity
 public class SecurityConfig {
 
-    public SecurityConfig(ReactiveClientRegistrationRepository clientRegistrationRepository) {
+    private ClientRegistrationRepository clientRegistrationRepository;
+
+    public SecurityConfig(ClientRegistrationRepository clientRegistrationRepository) {
         this.clientRegistrationRepository = clientRegistrationRepository;
     }
 
-    private ReactiveClientRegistrationRepository clientRegistrationRepository;
-
     @Bean
-    SecurityWebFilterChain securityFilterChain(ServerHttpSecurity http)  {
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable())
-                .authorizeExchange (exchange -> exchange
-                        .pathMatchers(
+                .authorizeHttpRequests(exchange -> exchange
+                        .requestMatchers(
                                 "/actuator/**",
                                 "/error/**",
                                 "/openapi/**",
@@ -37,23 +34,23 @@ public class SecurityConfig {
                                 "/bff-owner-actuator/**",
                                 "/bff-owner/openapi/**",
                                 "/bff-owner/webjars/**").permitAll()
-                        .pathMatchers(HttpMethod.POST, "/api/bff/pet-owners").permitAll()
-                        .anyExchange().authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/bff/pet-owners").permitAll()
+                        .anyRequest().authenticated()
                 )
-                .oauth2Login(login -> login.authenticationSuccessHandler(customSuccessHandler()))
+                .oauth2Login(login -> login.successHandler(customSuccessHandler()))
                 .logout(logout -> logout.logoutSuccessHandler(oidcLogoutSuccessHandler()))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .build();
     }
 
     @Bean
-    public ServerAuthenticationSuccessHandler customSuccessHandler() {
+    public AuthenticationSuccessHandler customSuccessHandler() {
         return new CustomAuthenticationSuccessHandler();
     }
 
-    private ServerLogoutSuccessHandler oidcLogoutSuccessHandler() {
-        OidcClientInitiatedServerLogoutSuccessHandler oidcLogoutSuccessHandler =
-                new OidcClientInitiatedServerLogoutSuccessHandler(
+    private LogoutSuccessHandler oidcLogoutSuccessHandler() {
+        OidcClientInitiatedLogoutSuccessHandler oidcLogoutSuccessHandler =
+                new OidcClientInitiatedLogoutSuccessHandler(
                         this.clientRegistrationRepository);
 
         oidcLogoutSuccessHandler.setPostLogoutRedirectUri("/actuator");

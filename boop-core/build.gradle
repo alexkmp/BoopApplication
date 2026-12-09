@@ -29,6 +29,7 @@ dependencies {
 	implementation project(':boop-api')
 
 	implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+	implementation 'org.springframework:spring-web'
 	implementation "org.springdoc:springdoc-openapi-starter-common:${openApiVersion}"
 
 	implementation "net.devh:grpc-client-spring-boot-starter:${grpcStarterVersion}"
@@ -40,7 +41,6 @@ dependencies {
 
 	implementation 'io.micrometer:micrometer-core'
 
-	implementation 'org.springframework.boot:spring-boot-starter-webflux'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
