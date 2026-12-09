@@ -29,8 +29,7 @@ public class SecurityConfig {
                                 "/owners-actuator/**",
                                 "/error/**",
                                 "/owners/openapi/**",
-                                "/owners/webjars/**",
-                                "/api/admin/**").permitAll()
+                                "/owners/webjars/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/pet-owners").permitAll()
 //                        .requestMatchers(HttpMethod.GET, "/api/pet-owners/find").permitAll()
                         .anyRequest().authenticated()

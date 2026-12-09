@@ -38,25 +38,9 @@ spring:
             allowedHeaders: "*"
             exposedHeaders: "*"
       server:
-        webflux:
+        webmvc:
           routes:
             # pet-owner routes
-            - id: admin
-              uri: http://boop-pet-owners
-              predicates:
-                - Path=/api/admin/**
-              filters:
-                - name: CircuitBreaker
-                  args:
-#                    id: keycloakApiCircuitBreaker
-                    name: KeycloakApiCircuitBreaker
-                    fallbackUri: forward:/fallback
-                    statusCodes:
-                      - 500
-                      - 503
-                      - 404
-                      #- 401
-
             - id: bff-owner
               uri: http://boop-bff-owner
               predicates:
@@ -89,27 +73,6 @@ spring:
               uri: http://keycloak
               predicates:
                 - Path=/realms/boop-app-realm/protocol/openid-connect/token
-
-resilience4j:
-  circuitbreaker:
-    instances:
-      keycloakApiCircuitBreaker:
-        registerHealthIndicator: true
-        slidingWindowSize: 5
-        minimumNumberOfCalls: 5
-        failureRateThreshold: 50
-        waitDurationInOpenState: 3s
-        permittedNumberOfCallsInHalfOpenState: 3
-        eventConsumerBufferSize: 10
-  retry:
-    configs:
-      default:
-        max-attempts: 3
-        wait-duration: 10s
-    metrics:
-      legacy:
-        enabled: true
-    enabled: true
 
 management:
   endpoint:
