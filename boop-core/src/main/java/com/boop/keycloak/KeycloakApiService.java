@@ -28,8 +28,8 @@ public class KeycloakApiService {
     private KeycloakAdminBlockingStub keycloakAdminBlockingStub;
 
     /**
-     * Deadline должен задаваться на каждый вызов: gRPC-дедлайн абсолютный,
-     * обёрнутый при старте приложения stub через несколько минут уже истёк бы.
+     * The deadline must be applied per call: gRPC deadlines are absolute,
+     * so a stub wrapped once at startup would expire after a few minutes.
      */
     private KeycloakAdminBlockingStub stubWithDeadline() {
         return keycloakAdminBlockingStub.withDeadlineAfter(DEADLINE_SECONDS, TimeUnit.SECONDS);

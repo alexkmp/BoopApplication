@@ -30,24 +30,10 @@ repositories {
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
-	}
-	// spring-boot-dependencies BOM пинует resilience4j на 2.3.0 — поднимаем до 2.4.0 для модуля spring-boot4
-	dependencies {
-		dependencySet(group: 'io.github.resilience4j', version: "${resilience4jVersion}") {
-			entry 'resilience4j-spring-boot4'
-			entry 'resilience4j-spring6'
-			entry 'resilience4j-framework-common'
-			entry 'resilience4j-annotations'
-			entry 'resilience4j-core'
-			entry 'resilience4j-circuitbreaker'
-			entry 'resilience4j-bulkhead'
-			entry 'resilience4j-ratelimiter'
-			entry 'resilience4j-retry'
-			entry 'resilience4j-timelimiter'
-			entry 'resilience4j-micrometer'
-			entry 'resilience4j-consumer'
-			entry 'resilience4j-circularbuffer'
-		}
+		// The resilience4j 2.3.0 pin comes from spring-cloud-circuitbreaker-dependencies (pulled in
+		// transitively by the spring-cloud BOM); the last imported BOM wins, so this forces 2.4.0,
+		// which is required by the resilience4j-spring-boot4 module.
+		mavenBom "io.github.resilience4j:resilience4j-bom:${resilience4jVersion}"
 	}
 }
 
