@@ -8,7 +8,6 @@ import com.boop.grpc.KeycloakAdminGrpc.KeycloakAdminBlockingStub;
 import com.boop.grpc.MessageTypes.*;
 import com.google.protobuf.Empty;
 import io.micrometer.core.instrument.binder.grpc.ObservationGrpcClientInterceptor;
-import jakarta.annotation.PostConstruct;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,16 +20,19 @@ import java.util.stream.Collectors;
 @Service
 public class KeycloakApiService {
 
-    private static final long DEADLINE_SECONDS = 3;
+    private static final long DEADLINE_SECONDS = 5;
 
     private Logger log = LoggerFactory.getLogger(KeycloakApiService.class);
 
     @GrpcClient(value = "keycloakAdmin", interceptors = {ObservationGrpcClientInterceptor.class})
     private KeycloakAdminBlockingStub keycloakAdminBlockingStub;
 
-    @PostConstruct
-    void applyDeadline() {
-        keycloakAdminBlockingStub = keycloakAdminBlockingStub.withDeadlineAfter(DEADLINE_SECONDS, TimeUnit.SECONDS);
+    /**
+     * Deadline должен задаваться на каждый вызов: gRPC-дедлайн абсолютный,
+     * обёрнутый при старте приложения stub через несколько минут уже истёк бы.
+     */
+    private KeycloakAdminBlockingStub stubWithDeadline() {
+        return keycloakAdminBlockingStub.withDeadlineAfter(DEADLINE_SECONDS, TimeUnit.SECONDS);
     }
 
     private KeycloakUserInfo mapToUserDto(GetUserReply userReply) {
@@ -54,21 +56,21 @@ public class KeycloakApiService {
 
     public List<KeycloakUserInfo> getAll() {
         log.debug("Get all users registered in keycloak");
-        AllUsersReply allUsersInfo = keycloakAdminBlockingStub.getAllUsersInfo(Empty.newBuilder().build());
+        AllUsersReply allUsersInfo = stubWithDeadline().getAllUsersInfo(Empty.newBuilder().build());
         return allUsersInfo.getUserArrayList().stream().map(this::mapToUserDto).collect(Collectors.toUnmodifiableList());
     }
 
     public KeycloakUserInfo getUserInfoById(String userId) {
         log.debug("Get user by userId: {}", userId);
         GetUserByIdRequest request = GetUserByIdRequest.newBuilder().setUuid(userId).build();
-        GetUserReply userInfoById = keycloakAdminBlockingStub.getUserInfoById(request);
+        GetUserReply userInfoById = stubWithDeadline().getUserInfoById(request);
         return mapToUserDto(userInfoById);
     }
 
     public KeycloakUserInfo getUserInfoByUsername(String username, Boolean exact) {
         log.debug("Get user by username: {}, exact: {}", username, exact);
         GetUserByUsernameRequest request = GetUserByUsernameRequest.newBuilder().setUsername(username).setExact(exact).build();
-        GetUserReply userInfoById = keycloakAdminBlockingStub.getUserInfoByUsername(request);
+        GetUserReply userInfoById = stubWithDeadline().getUserInfoByUsername(request);
         return mapToUserDto(userInfoById);
     }
 
@@ -80,7 +82,7 @@ public class KeycloakApiService {
                 .setLastName(createUserRequest.lastName())
                 .setPassword(createUserRequest.password())
                 .setEmail(createUserRequest.email()).build();
-        CreateUserReply user = keycloakAdminBlockingStub.createUser(request);
+        CreateUserReply user = stubWithDeadline().createUser(request);
         return user.getUuid();
     }
 
@@ -93,7 +95,7 @@ public class KeycloakApiService {
                 .setPassword(updateUserRequest.password())
                 .setEmail(updateUserRequest.email())
                 .build();
-        keycloakAdminBlockingStub.updateUser(request);
+        stubWithDeadline().updateUser(request);
         return true;
     }
 
@@ -101,7 +103,7 @@ public class KeycloakApiService {
         log.debug("Delete user with userId: {}", userId);
         DeleteUserRequest request = DeleteUserRequest.newBuilder()
                 .setUuid(userId).build();
-        keycloakAdminBlockingStub.deleteUser(request);
+        stubWithDeadline().deleteUser(request);
         return true;
     }
 
@@ -110,7 +112,7 @@ public class KeycloakApiService {
         AssignRoleToUserRequest request = AssignRoleToUserRequest.newBuilder()
                 .setUuid(userId)
                 .setRoleName(roleName).build();
-        keycloakAdminBlockingStub.assignRole(request);
+        stubWithDeadline().assignRole(request);
         return true;
     }
 
@@ -119,7 +121,7 @@ public class KeycloakApiService {
         RemoveRoleToUserRequest request = RemoveRoleToUserRequest.newBuilder()
                 .setUuid(userId)
                 .setRoleName(roleName).build();
-        keycloakAdminBlockingStub.removeRole(request);
+        stubWithDeadline().removeRole(request);
         return true;
     }
 
@@ -129,13 +131,13 @@ public class KeycloakApiService {
                 .setName(keycloakUserRoleRequest.name())
                 .setDescription(keycloakUserRoleRequest.description())
                 .build();
-        keycloakAdminBlockingStub.createRole(request);
+        stubWithDeadline().createRole(request);
         return true;
     }
 
     public List<KeycloakUserRole> getAllRoles() {
         log.debug("Get all roles in realm");
-        AllRolesReply allRoles = keycloakAdminBlockingStub.getAllRoles(Empty.newBuilder().build());
+        AllRolesReply allRoles = stubWithDeadline().getAllRoles(Empty.newBuilder().build());
         return allRoles.getRoleArrayList().stream().map(this::mapToUserRole).collect(Collectors.toUnmodifiableList());
     }
 
@@ -143,7 +145,7 @@ public class KeycloakApiService {
         log.debug("Get role by name: {}", roleName);
         GetRoleByNameRequest request = GetRoleByNameRequest.newBuilder()
                 .setName(roleName).build();
-        GetRoleReply role = keycloakAdminBlockingStub.getRoleByName(request);
+        GetRoleReply role = stubWithDeadline().getRoleByName(request);
         return mapToUserRole(role);
     }
 }
