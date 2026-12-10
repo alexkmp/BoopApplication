@@ -5,6 +5,7 @@ import com.boop.exception.BoopException;
 import com.boop.exception.BoopNotFoundException;
 import com.boop.keycloak.KeycloakApiService;
 import com.boop.owners.dto.PetOwnerDataFullResponse;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,7 @@ public class PetOwnerServiceIntegration {
 
     private Logger log = LoggerFactory.getLogger(PetOwnerServiceIntegration.class);
 
+    @CircuitBreaker(name = "owners")
     public PetOwnerDataFullResponse getPetOwner(String login, String token) {
         try {
             return ownerClient.get().uri(
@@ -38,6 +40,7 @@ public class PetOwnerServiceIntegration {
         }
     }
 
+    @CircuitBreaker(name = "keycloakApi")
     public KeycloakUserInfo getPetOwnerKeycloakData(String username) {
         return keycloakApiService.getUserInfoByUsername(username, true);
     }

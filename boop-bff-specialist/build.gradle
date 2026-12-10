@@ -20,6 +20,7 @@ ext {
 	openApiVersion = '3.0.2'
 	logbackVersion = '7.4'
 	hypersistenceUtilsVersion = '3.15.3'
+	resilience4jVersion = '2.4.0'
 }
 
 repositories {
@@ -29,6 +30,10 @@ repositories {
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+		// The resilience4j 2.3.0 pin comes from spring-cloud-circuitbreaker-dependencies (pulled in
+		// transitively by the spring-cloud BOM); the last imported BOM wins, so this forces 2.4.0,
+		// which is required by the resilience4j-spring-boot4 module.
+		mavenBom "io.github.resilience4j:resilience4j-bom:${resilience4jVersion}"
 	}
 }
 
@@ -52,9 +57,8 @@ dependencies {
 	implementation group: 'io.netty', name: 'netty-resolver-dns-native-macos', classifier: 'osx-aarch_64'
 	implementation "net.logstash.logback:logstash-logback-encoder:${logbackVersion}"
 
-	//implementation "org.springframework.boot:spring-boot-starter-aspectj"
-	//implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-reactor-resilience4j'
-	//implementation 'org.springframework.retry:spring-retry'
+	implementation "io.github.resilience4j:resilience4j-spring-boot4:${resilience4jVersion}"
+	implementation 'org.springframework.boot:spring-boot-starter-aspectj'
 }
 
 springBoot {

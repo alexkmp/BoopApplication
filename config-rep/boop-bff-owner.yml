@@ -6,6 +6,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
   info:
     developer:
       name: Alex Kumpel
@@ -20,26 +24,34 @@ grpc:
       address: static://keycloak-admin:9090
       negotiationType: plaintext
 
-#resilience4j:
-#  circuitbreaker:
-#    instances:
-#      KeycloakApiCircuitBreaker:
-#        registerHealthIndicator: true
-#        slidingWindowSize: 5
-#        minimumNumberOfCalls: 5
-#        failureRateThreshold: 50
-#        waitDurationInOpenState: 3s
-#        permittedNumberOfCallsInHalfOpenState: 3
-#        eventConsumerBufferSize: 10
-#  retry:
-#    configs:
-#      default:
-#        max-attempts: 3
-#        wait-duration: 10s
-#    metrics:
-#      legacy:
-#        enabled: true
-#    enabled: true
+resilience4j:
+  circuitbreaker:
+    instances:
+      owners:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        slowCallDurationThreshold: 3s
+        slowCallRateThreshold: 80
+        eventConsumerBufferSize: 10
+        recordExceptions:
+          - org.springframework.web.client.RestClientResponseException
+          - org.springframework.web.client.ResourceAccessException
+      keycloakApi:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        slowCallDurationThreshold: 3s
+        slowCallRateThreshold: 80
+        eventConsumerBufferSize: 10
+        recordExceptions:
+          - io.grpc.StatusRuntimeException
 
 management:
   endpoints:
