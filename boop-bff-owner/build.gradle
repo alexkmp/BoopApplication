@@ -20,6 +20,7 @@ ext {
 	openApiVersion = '3.0.2'
 	logbackVersion = '7.4'
 	hypersistenceUtilsVersion = '3.15.3'
+	resilience4jVersion = '2.4.0'
 }
 
 repositories {
@@ -29,6 +30,24 @@ repositories {
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+	}
+	// spring-boot-dependencies BOM пинует resilience4j на 2.3.0 — поднимаем до 2.4.0 для модуля spring-boot4
+	dependencies {
+		dependencySet(group: 'io.github.resilience4j', version: "${resilience4jVersion}") {
+			entry 'resilience4j-spring-boot4'
+			entry 'resilience4j-spring6'
+			entry 'resilience4j-framework-common'
+			entry 'resilience4j-annotations'
+			entry 'resilience4j-core'
+			entry 'resilience4j-circuitbreaker'
+			entry 'resilience4j-bulkhead'
+			entry 'resilience4j-ratelimiter'
+			entry 'resilience4j-retry'
+			entry 'resilience4j-timelimiter'
+			entry 'resilience4j-micrometer'
+			entry 'resilience4j-consumer'
+			entry 'resilience4j-circularbuffer'
+		}
 	}
 }
 
@@ -54,9 +73,8 @@ dependencies {
 	implementation group: 'io.netty', name: 'netty-resolver-dns-native-macos', classifier: 'osx-aarch_64'
 	implementation "net.logstash.logback:logstash-logback-encoder:${logbackVersion}"
 
-	//implementation "org.springframework.boot:spring-boot-starter-aspectj"
-	//implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-reactor-resilience4j'
-	//implementation 'org.springframework.retry:spring-retry'
+	implementation "io.github.resilience4j:resilience4j-spring-boot4:${resilience4jVersion}"
+	implementation 'org.springframework.boot:spring-boot-starter-aspectj'
 }
 
 springBoot {

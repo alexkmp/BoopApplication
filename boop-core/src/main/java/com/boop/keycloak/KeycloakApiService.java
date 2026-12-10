@@ -8,21 +8,30 @@ import com.boop.grpc.KeycloakAdminGrpc.KeycloakAdminBlockingStub;
 import com.boop.grpc.MessageTypes.*;
 import com.google.protobuf.Empty;
 import io.micrometer.core.instrument.binder.grpc.ObservationGrpcClientInterceptor;
+import jakarta.annotation.PostConstruct;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
 public class KeycloakApiService {
 
+    private static final long DEADLINE_SECONDS = 3;
+
     private Logger log = LoggerFactory.getLogger(KeycloakApiService.class);
 
     @GrpcClient(value = "keycloakAdmin", interceptors = {ObservationGrpcClientInterceptor.class})
     private KeycloakAdminBlockingStub keycloakAdminBlockingStub;
+
+    @PostConstruct
+    void applyDeadline() {
+        keycloakAdminBlockingStub = keycloakAdminBlockingStub.withDeadlineAfter(DEADLINE_SECONDS, TimeUnit.SECONDS);
+    }
 
     private KeycloakUserInfo mapToUserDto(GetUserReply userReply) {
         return new KeycloakUserInfo(
