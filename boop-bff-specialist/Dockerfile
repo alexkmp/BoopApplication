@@ -32,4 +32,4 @@ COPY --from=optimizer /application/ ./
 
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "if [ -f /application/app.jsa ]; then exec java -XX:SharedArchiveFile=/application/app.jsa -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=60 -jar app.jar; else exec java -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=60 -jar app.jar; fi"]
+ENTRYPOINT ["sh", "-c", "if [ -f /application/app.jsa ]; then exec java -XX:SharedArchiveFile=/application/app.jsa -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=50 -jar app.jar; else exec java -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=50 -jar app.jar; fi"]
