@@ -10,6 +10,9 @@ spring:
     url: jdbc:postgresql://${db.host}:5432/${POSTGRES_DB}?sslmode=disable
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      connection-timeout: 3000
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     show-sql: false
@@ -30,7 +33,7 @@ spring:
 grpc:
   client:
     keycloakAdmin:
-      address: static://keycloak-admin:9090
+      address: dns:///keycloak-admin:9090
       negotiationType: plaintext
 
 management:

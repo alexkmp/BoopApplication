@@ -10,6 +10,11 @@ spring:
     clients:
       connect-timeout: 2s
       read-timeout: 5s
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: ${REDIS_PASSWORD}
   info:
     developer:
       name: Alex Kumpel
@@ -21,7 +26,7 @@ reactor:
 grpc:
   client:
     keycloakAdmin:
-      address: static://keycloak-admin:9090
+      address: dns:///keycloak-admin:9090
       negotiationType: plaintext
 
 resilience4j:
@@ -104,6 +109,7 @@ springdoc:
 
 ---
 spring.config.activate.on-profile: docker
+spring.data.redis.host: redis
 server.port: 80
 
 ---
