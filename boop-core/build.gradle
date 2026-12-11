@@ -30,6 +30,8 @@ dependencies {
 
 	implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
 	implementation 'org.springframework:spring-web'
+	compileOnly 'jakarta.servlet:jakarta.servlet-api'
+	testImplementation 'jakarta.servlet:jakarta.servlet-api'
 	implementation "org.springdoc:springdoc-openapi-starter-common:${openApiVersion}"
 
 	implementation "net.devh:grpc-client-spring-boot-starter:${grpcStarterVersion}"

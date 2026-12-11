@@ -1,4 +1,7 @@
-server.port: 8081
+server:
+  port: 8081
+  tomcat:
+    accept-count: 1000
 
 spring:
   application:
@@ -57,6 +60,18 @@ resilience4j:
         eventConsumerBufferSize: 10
         recordExceptions:
           - io.grpc.StatusRuntimeException
+
+  ratelimiter:
+    instances:
+      bffIngress:
+        limitForPeriod: 3000
+        limitRefreshPeriod: 1s
+        timeoutDuration: 0
+  bulkhead:
+    instances:
+      bffIngress:
+        maxConcurrentCalls: 100
+        maxWaitDuration: 0
 
 management:
   endpoints:
