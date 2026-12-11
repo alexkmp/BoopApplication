@@ -52,3 +52,5 @@ description.md
 plan/
 .dsh/
 .vibe/
+/postman
+/smoke-stage5

@@ -71,22 +71,28 @@ services:
   keycloak:
     image: keycloak/keycloak
     container_name: keycloak
+    mem_limit: 1536m
     ports:
       - "8080:8080"
     environment:
-      - KC_BOOTSTRAP_ADMIN_USERNAME=${KC_ADMIN_USERNAME}
-      - KC_BOOTSTRAP_ADMIN_PASSWORD=${KC_ADMIN_PASSWORD}
+      # Master realm and its admin user come from the imported realm file,
+      # so the bootstrap admin must not be created (it aborts startup if it already exists).
+      #- KC_BOOTSTRAP_ADMIN_USERNAME=${KC_ADMIN_USERNAME}
+      #- KC_BOOTSTRAP_ADMIN_PASSWORD=${KC_ADMIN_PASSWORD}
       - KC_HOSTNAME=${KC_HOSTNAME}
       - KC_HOSTNAME_BACKCHANNEL_DYNAMIC=${KC_HOSTNAME_BACKCHANNEL_DYNAMIC}
+      - JAVA_OPTS_APPEND=-Xms256m -Xmx1g
     command: [
       "start-dev",
-#      "--import-realm"
+#      "--import-realm",
       "-Dkeycloak.migration.action=export",
       "-Dkeycloak.migration.provider=singleFile",
       "-Dkeycloak.migration.usersExportStrategy=REALM_FILE",
       "-Dkeycloak.migration.file=/tmp/export/realms-export.json"
     ]
     volumes:
+      # Persist the dev-mode H2 database so realm changes survive container recreation.
+      - $PWD/keycloak/data/h2:/opt/keycloak/data/h2
       - $PWD/keycloak/realms/data/import:/opt/keycloak/data/import
       - $PWD/keycloak/realms/data/export:/tmp/export
 
@@ -231,13 +237,14 @@ services:
     build: boop-bff-owner
     image: owner-domain/boop-bff-owner
     container_name: boop-bff-owner
-    mem_limit: 512m
+    mem_limit: 768m
     environment:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-bff-owner.yml
       - KEYCLOAK_OAUTH_CLIENT_ID=${KEYCLOAK_OAUTH_CLIENT_ID}
       - KEYCLOAK_OAUTH_CLIENT_SECRET=${KEYCLOAK_OAUTH_CLIENT_SECRET}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - $PWD/config-rep:/config-rep
     depends_on:
@@ -249,7 +256,7 @@ services:
     build: boop-pet-owners
     image: owner-domain/boop-pet-owners
     container_name: boop-pet-owners
-    mem_limit: 512m
+    mem_limit: 768m
     environment:
         - LOGGING_CONFIG=/config-rep/logback-spring.xml
         - SPRING_PROFILES_ACTIVE=docker
@@ -270,13 +277,14 @@ services:
     build: boop-bff-specialist
     image: specialist-domain/boop-bff-specialist
     container_name: boop-bff-specialist
-    mem_limit: 512m
+    mem_limit: 768m
     environment:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-bff-specialist.yml
       - KEYCLOAK_OAUTH_CLIENT_ID=${KEYCLOAK_OAUTH_CLIENT_ID}
       - KEYCLOAK_OAUTH_CLIENT_SECRET=${KEYCLOAK_OAUTH_CLIENT_SECRET}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - $PWD/config-rep:/config-rep
     depends_on:

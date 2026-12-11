@@ -15,7 +15,7 @@ COPY --from=builder /builder/extracted/application/ ./
 # Infra-dependent behaviour is relaxed so the run succeeds without DB/Kafka/S3;
 # if it still fails, "|| true" keeps the build going and the entrypoint below
 # simply runs without the archive.
-RUN java -XX:ArchiveClassesAtExit=app.jsa \
+RUN java -XX:+UseCompactObjectHeaders -XX:ArchiveClassesAtExit=app.jsa \
       -Dspring.liquibase.enabled=false \
       -Dspring.datasource.url=jdbc:postgresql://localhost:5432/train \
       -Dspring.datasource.username=train \
@@ -32,4 +32,4 @@ COPY --from=optimizer /application/ ./
 
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "if [ -f /application/app.jsa ]; then exec java -XX:SharedArchiveFile=/application/app.jsa -jar app.jar; else exec java -jar app.jar; fi"]
+ENTRYPOINT ["sh", "-c", "if [ -f /application/app.jsa ]; then exec java -XX:SharedArchiveFile=/application/app.jsa -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=60 -jar app.jar; else exec java -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=60 -jar app.jar; fi"]

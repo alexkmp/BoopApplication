@@ -12,6 +12,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,18 +25,38 @@ public class PetOwnerService {
 
     private final PetOwnerServiceIntegration petOwnerServiceIntegration;
     private final JwtUtils jwtUtils;
+    private final ExecutorService bffCallExecutor;
 
     public PetOwnerInfoResponse getLoggedOwnerInfo(Authentication auth) {
         String login = jwtUtils.getPrincipalNameFromAuth(auth);
         String token = jwtUtils.getToken(auth);
         try {
-            PetOwnerDataFullResponse ownerDataResponse = petOwnerServiceIntegration.getPetOwner(login, token);
-            KeycloakUserInfo ownerKeycloakData = petOwnerServiceIntegration.getPetOwnerKeycloakData(login);
-            return createPetOwnerInfoResponse(ownerDataResponse, ownerKeycloakData);
-        } catch (Exception ex) {
-            log.warn("getPetOwner failed: {}", ex.toString());
-            throw ex;
+            Future<PetOwnerDataFullResponse> ownerDataFuture =
+                    bffCallExecutor.submit(() -> petOwnerServiceIntegration.getPetOwner(login, token));
+            Future<KeycloakUserInfo> keycloakDataFuture =
+                    bffCallExecutor.submit(() -> petOwnerServiceIntegration.getPetOwnerKeycloakData(login));
+            try {
+                PetOwnerDataFullResponse ownerDataResponse = ownerDataFuture.get();
+                KeycloakUserInfo ownerKeycloakData = keycloakDataFuture.get();
+                return createPetOwnerInfoResponse(ownerDataResponse, ownerKeycloakData);
+            } catch (ExecutionException ex) {
+                log.warn("getPetOwner failed: {}", ex.getCause().toString());
+                throw asRuntimeException(ex.getCause());
+            } finally {
+                ownerDataFuture.cancel(true);
+                keycloakDataFuture.cancel(true);
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for outgoing calls", ex);
         }
+    }
+
+    private RuntimeException asRuntimeException(Throwable cause) {
+        if (cause instanceof RuntimeException runtimeException) {
+            return runtimeException;
+        }
+        return new IllegalStateException(cause);
     }
 
     private PetOwnerInfoResponse createPetOwnerInfoResponse(PetOwnerDataFullResponse ownerDataResponse, KeycloakUserInfo ownerKeycloakData) {

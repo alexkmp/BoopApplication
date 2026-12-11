@@ -1,6 +1,9 @@
 spring:
   application:
     name: boop-keycloak-admin
+  threads:
+    virtual:
+      enabled: true
   grpc:
     server:
       port: 9090
