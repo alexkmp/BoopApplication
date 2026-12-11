@@ -42,7 +42,7 @@ out/
 os-data/
 floci-aws/
 kafka/
-keycloak/
+/keycloak/
 keystore/
 postgres/pg_volume
 redis/data
