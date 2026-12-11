@@ -4,6 +4,9 @@ import com.boop.exception.BoopKeycloakException;
 import com.boop.grpc.*;
 import com.boop.grpc.MessageTypes.*;
 import com.boop.keycloak.admin.config.KeycloakAdminApiProperties;
+import com.boop.keycloak.admin.config.KeycloakAdminCacheProperties;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.LoadingCache;
 import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
@@ -22,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.text.MessageFormat;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletionException;
 import java.util.stream.Collectors;
 
 @Service
@@ -29,12 +33,23 @@ public class KeycloakAdminApiService {
 
     private Logger log = LoggerFactory.getLogger(KeycloakAdminApiService.class);
 
-    private KeycloakAdminApiProperties keycloakAdminApiProperties;
-    private Keycloak keycloak;
+    private final KeycloakAdminApiProperties keycloakAdminApiProperties;
+    private final Keycloak keycloak;
+    private final KeycloakAdminCacheProperties cacheProperties;
+    private final LoadingCache<String, GetUserReply> profileCache;
 
-    public KeycloakAdminApiService(KeycloakAdminApiProperties keycloakAdminApiProperties, Keycloak keycloak) {
+    public KeycloakAdminApiService(KeycloakAdminApiProperties keycloakAdminApiProperties,
+                                   Keycloak keycloak,
+                                   KeycloakAdminCacheProperties cacheProperties) {
         this.keycloakAdminApiProperties = keycloakAdminApiProperties;
         this.keycloak = keycloak;
+        this.cacheProperties = cacheProperties;
+        this.profileCache = Caffeine.newBuilder()
+                .expireAfterWrite(cacheProperties.ttl())
+                .refreshAfterWrite(cacheProperties.ttl().dividedBy(2))
+                .maximumSize(cacheProperties.maxSize())
+                .recordStats()
+                .build(this::loadByKey);
     }
 
     private UsersResource usersResourceInstance() {
@@ -116,12 +131,52 @@ public class KeycloakAdminApiService {
     }
 
     public GetUserReply getUserInfoById(String userId) {
+        if (!cacheProperties.enabled()) {
+            return loadUserInfoById(userId);
+        }
+        return getOrLoad("id:" + userId);
+    }
+
+    public GetUserReply getUserInfoByUsername(String username, Boolean exact) {
+        if (!cacheProperties.enabled()) {
+            return loadUserInfoByUsername(username, exact);
+        }
+        String key = "login:" + username + ":" + Boolean.TRUE.equals(exact);
+        return getOrLoad(key);
+    }
+
+    private GetUserReply getOrLoad(String key) {
+        try {
+            return profileCache.get(key);
+        } catch (CompletionException exception) {
+            Throwable cause = exception.getCause();
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            throw new IllegalStateException("Failed to load Keycloak profile for key " + key, cause);
+        }
+    }
+
+    private GetUserReply loadByKey(String key) {
+        if (key.startsWith("id:")) {
+            return loadUserInfoById(key.substring("id:".length()));
+        }
+        if (key.startsWith("login:")) {
+            int separator = key.lastIndexOf(':');
+            String username = key.substring("login:".length(), separator);
+            boolean exact = Boolean.parseBoolean(key.substring(separator + 1));
+            return loadUserInfoByUsername(username, exact);
+        }
+        throw new IllegalArgumentException("Unknown Keycloak profile cache key: " + key);
+    }
+
+    private GetUserReply loadUserInfoById(String userId) {
         UserResource userResource = usersResourceInstance().get(userId);
         List<RoleRepresentation> roleRepresentations = userResource.roles().clientLevel(keycloakAdminApiProperties.clientUuid()).listAll();
         return mapToGetUserReply(userResource.toRepresentation(), roleRepresentations);
     }
 
-    public GetUserReply getUserInfoByUsername(String username, Boolean exact) {
+    private GetUserReply loadUserInfoByUsername(String username, Boolean exact) {
         UserResource userResource = getUserResourceByUsername(username, exact);
         List<RoleRepresentation> roleRepresentations = userResource.roles().clientLevel(keycloakAdminApiProperties.clientUuid()).listAll();
         return mapToGetUserReply(userResource.toRepresentation(), roleRepresentations);
@@ -161,6 +216,7 @@ public class KeycloakAdminApiService {
         UserRepresentation representation = usersResourceInstance().get(request.getUuid()).toRepresentation();
         representation = updateUserRepresentation(representation, request);
         usersResourceInstance().get(request.getUuid()).update(representation);
+        invalidateUser(request.getUuid());
         return request.getUuid();
     }
 
@@ -178,6 +234,7 @@ public class KeycloakAdminApiService {
                     throw new BoopKeycloakException(MessageFormat.format("Error deleting user: status code {0}", statusCode));
                 }
             }
+            invalidateUser(userId);
             return true;
         } catch (ProcessingException e) {
             log.error("Error deleting user in Keycloak", e);
@@ -210,7 +267,17 @@ public class KeycloakAdminApiService {
                 .roles()
                 .clientLevel(keycloakAdminApiProperties.clientUuid())
                 .add(Collections.singletonList(roleRepresentation));
+        invalidateUser(userId);
         return true;
+    }
+
+    private void invalidateUser(String uuid) {
+        if (!cacheProperties.enabled() || uuid == null) {
+            return;
+        }
+        profileCache.invalidate("id:" + uuid);
+        profileCache.asMap().entrySet().removeIf(entry ->
+                entry.getKey().startsWith("login:") && uuid.equals(entry.getValue().getUuid()));
     }
 
     public Boolean removeRole(String userId, String roleName) {
@@ -220,6 +287,7 @@ public class KeycloakAdminApiService {
                 .roles()
                 .clientLevel(keycloakAdminApiProperties.clientUuid())
                 .remove(Collections.singletonList(roleRepresentation));
+        invalidateUser(userId);
         return true;
     }
 }
