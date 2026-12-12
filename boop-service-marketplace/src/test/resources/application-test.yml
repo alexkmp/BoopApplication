@@ -3,14 +3,26 @@ spring:
     banner-mode: off
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
   liquibase:
     enabled: true
+    change-log: classpath:/db/changelog/changelog-master.xml
   kafka:
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
     admin:
       fail-fast: false
     listener:
       auto-startup: false
+    topic-configs:
+      service-marketplace:
+        topic-name: service-marketplace-topic
+        partition-count: 1
+        replica-count: 1
+      service-marketplace-dlt:
+        topic-name: service-marketplace-topic-dlt
+        partition-count: 1
+        replica-count: 1
   data:
     redis:
       password: test
@@ -26,3 +38,15 @@ jwt:
     converter:
       resource-id: boop-application-client
       principle-attribute: preferred_username
+
+outbox:
+  poller:
+    fixed-delay: 3600000
+
+redis:
+  ttl:
+    owner.byId: 10
+    owner.byLogin: 20
+    specialist.byId: 10
+    specialist.byLogin: 20
+    service-claim: 10
