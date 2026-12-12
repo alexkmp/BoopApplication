@@ -45,13 +45,20 @@ spring:
         replica-count: 3
 
 management:
+  server:
+    port: ${METRICS_PORT:9095}
+    ssl:
+      enabled: false
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
   endpoint:
     health:
-      show-details: "ALWAYS"
+      show-details: when_authorized
     gateway:
       access: read_only
   tracing:

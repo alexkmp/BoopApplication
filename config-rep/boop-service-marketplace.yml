@@ -41,19 +41,12 @@ management:
     web:
       base-path: /service-marketplace-actuator
       exposure:
-        include: "*"
+        include: health,info,prometheus
   endpoint:
-    configprops:
-      show-values: always
     health:
-      show-details: always
+      show-details: when_authorized
       status:
         order: events-down, fatal, down, out-of-service, unknown, up
-    shutdown:
-      enabled: true
-    info:
-      env:
-        enabled: true
 
 db.host: localhost
 

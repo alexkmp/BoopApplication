@@ -6,7 +6,7 @@ services:
       - "4566:4566"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - $PWD/floci-aws/data:/app/data
+      - $PWD/data/floci-data:/app/data
     environment:
       FLOCI_STORAGE_MODE: hybrid
 
@@ -32,7 +32,7 @@ services:
     volumes:
       - $PWD/postgres/postgres.conf:/etc/postgresql/postgresql.conf:ro
       - $PWD/postgres/init-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - $PWD/postgres/pg_volume:/var/lib/postgresql:rw
+      - $PWD/data/postgres-data:/var/lib/postgresql:rw
 
   redis:
     image: redis
@@ -40,7 +40,7 @@ services:
     ports:
       - "6379:6379"
     volumes:
-      - $PWD/redis/data:/data
+      - $PWD/data/redis-data:/data
       - $PWD/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
     command: sh -c 'redis-server /usr/local/etc/redis/redis.conf --requirepass "$${REDIS_PASSWORD}"'
     restart: unless-stopped
@@ -92,7 +92,7 @@ services:
     ]
     volumes:
       # Persist the dev-mode H2 database so realm changes survive container recreation.
-      - $PWD/keycloak/data/h2:/opt/keycloak/data/h2
+      - $PWD/data/keycloak-data:/opt/keycloak/data/h2
       - $PWD/keycloak/realms/data/import:/opt/keycloak/data/import
       - $PWD/keycloak/realms/data/export:/tmp/export
 
@@ -120,7 +120,7 @@ services:
       KAFKA_MIN_INSYNC_REPLICAS: 2
       KAFKA_ENABLE_KRAFT: yes
     volumes:
-      - $PWD/kafka/1/data:/var/lib/kafka/data
+      - $PWD/data/kafka-data/1:/var/lib/kafka/data
 
   kafka2:
     image: confluentinc/cp-kafka:7.8.0
@@ -146,7 +146,7 @@ services:
       KAFKA_MIN_INSYNC_REPLICAS: 2
       KAFKA_ENABLE_KRAFT: yes
     volumes:
-      - $PWD/kafka/2/data:/var/lib/kafka/data
+      - $PWD/data/kafka-data/2:/var/lib/kafka/data
 
   kafka3:
     image: confluentinc/cp-kafka:7.8.0
@@ -172,7 +172,7 @@ services:
       KAFKA_MIN_INSYNC_REPLICAS: 2
       KAFKA_ENABLE_KRAFT: yes
     volumes:
-      - $PWD/kafka/3/data:/var/lib/kafka/data
+      - $PWD/data/kafka-data/3:/var/lib/kafka/data
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
@@ -198,7 +198,7 @@ services:
       - "9200:9200"
       - "9600:9600"
     volumes:
-      - $PWD/os-data:/usr/share/opensearch/data
+      - $PWD/data/opensearch-data:/usr/share/opensearch/data
 
   opensearch-ism-init:
     image: curlimages/curl:8.10.1
@@ -242,6 +242,7 @@ services:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-bff-owner.yml
+      - METRICS_PORT=9091
       - KEYCLOAK_OAUTH_CLIENT_ID=${KEYCLOAK_OAUTH_CLIENT_ID}
       - KEYCLOAK_OAUTH_CLIENT_SECRET=${KEYCLOAK_OAUTH_CLIENT_SECRET}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -261,6 +262,7 @@ services:
         - LOGGING_CONFIG=/config-rep/logback-spring.xml
         - SPRING_PROFILES_ACTIVE=docker
         - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-pet-owners.yml
+        - METRICS_PORT=9093
         - POSTGRES_PASSWORD=${POSTGRES_PET_OWNER_PASSWORD}
         - POSTGRES_USER=${POSTGRES_PET_OWNER_USER}
         - POSTGRES_DB=${POSTGRES_DATABASE_PET_OWNER}
@@ -282,6 +284,7 @@ services:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-bff-specialist.yml
+      - METRICS_PORT=9092
       - KEYCLOAK_OAUTH_CLIENT_ID=${KEYCLOAK_OAUTH_CLIENT_ID}
       - KEYCLOAK_OAUTH_CLIENT_SECRET=${KEYCLOAK_OAUTH_CLIENT_SECRET}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -301,6 +304,7 @@ services:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-pet-specialists.yml
+      - METRICS_PORT=9094
       - POSTGRES_PASSWORD=${POSTGRES_PET_SPECIALIST_PASSWORD}
       - POSTGRES_USER=${POSTGRES_PET_SPECIALIST_USER}
       - POSTGRES_DB=${POSTGRES_DATABASE_PET_SPECIALIST}
@@ -318,18 +322,19 @@ services:
     image: service-marketplace-domain/boop-service-marketplace
     container_name: boop-service-marketplace
     mem_limit: 512m
+    ports:
+      - "8088:80"
     environment:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-service-marketplace.yml
+      - METRICS_PORT=9095
       - POSTGRES_PASSWORD=${POSTGRES_SERVICE_MARKETPLACE_PASSWORD}
       - POSTGRES_USER=${POSTGRES_SERVICE_MARKETPLACE_USER}
       - POSTGRES_DB=${POSTGRES_DATABASE_SERVICE_MARKETPLACE}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - $PWD/config-rep:/config-rep
-    ports:
-      - "8088:80"
     depends_on:
       - postgres
 
@@ -345,6 +350,7 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
       - SERVER_SSL_KEY_STORE=file:/keystore/boop-cert.p12
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-owner-gateway.yml
+      - METRICS_PORT=9097
       - SERVER_SSL_KEY_STORE_PASSWORD=${SSL_KEY_STORE_PASSWORD}
       - CONFIG_SERVER_USR=${CONFIG_SERVER_USR}
       - CONFIG_SERVER_PWD=${CONFIG_SERVER_PWD}
@@ -368,6 +374,7 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
       - SERVER_SSL_KEY_STORE=file:/keystore/boop-cert.p12
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-specialist-gateway.yml
+      - METRICS_PORT=9098
       - SERVER_SSL_KEY_STORE_PASSWORD=${SSL_KEY_STORE_PASSWORD}
       - CONFIG_SERVER_USR=${CONFIG_SERVER_USR}
       - CONFIG_SERVER_PWD=${CONFIG_SERVER_PWD}
@@ -384,10 +391,13 @@ services:
     image: file-storage-domain/boop-file-storage-service
     container_name: boop-file-storage-service
     mem_limit: 512m
+    ports:
+      - "8089:80"
     environment:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-file-storage-service.yml
+      - METRICS_PORT=9096
       - POSTGRES_PASSWORD=${POSTGRES_FILE_STORAGE_PASSWORD}
       - POSTGRES_USER=${POSTGRES_FILE_STORAGE_USER}
       - POSTGRES_DB=${POSTGRES_DATABASE_FILE_STORAGE}
@@ -397,8 +407,6 @@ services:
       - AWS_S3_ENDPOINT=${AWS_S3_ENDPOINT}
     volumes:
       - $PWD/config-rep:/config-rep
-    ports:
-      - "8089:80"
     depends_on:
       - postgres
       - floci-aws
@@ -412,6 +420,7 @@ services:
       - LOGGING_CONFIG=/config-rep/logback-spring.xml
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_CONFIG_LOCATION=file:/config-rep/application.yml,file:/config-rep/boop-keycloak-admin.yml
+      - METRICS_PORT=9099
       - KEYCLOAK_ADMIN_CLIENT_ID=${KEYCLOAK_ADMIN_CLIENT_ID}
       - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET}
       - KEYCLOAK_APPLICATION_CLIENT_UUID=${KEYCLOAK_APPLICATION_CLIENT_UUID}
@@ -419,3 +428,41 @@ services:
       - $PWD/config-rep:/config-rep
     depends_on:
       - keycloak
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: prometheus
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - $PWD/config-rep/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - $PWD/data/prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=256MB
+      - --web.enable-lifecycle
+    restart: unless-stopped
+
+
+  grafana:
+    image: grafana/grafana:13.2.8
+    container_name: grafana
+    mem_limit: 256m
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+    volumes:
+      - $PWD/config-rep/grafana/provisioning:/etc/grafana/provisioning:ro
+      - $PWD/config-rep/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - $PWD/data/grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus

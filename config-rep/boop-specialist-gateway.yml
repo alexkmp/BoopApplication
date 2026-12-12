@@ -66,7 +66,7 @@ spring:
                 - TokenRelay
 
             - id: bff-specialist-actuator
-              uri: http://boop-bff-specialist
+              uri: http://boop-bff-specialist:9092
               predicates:
                 - Path=/bff-specialist-actuator/**
               filters:
@@ -80,7 +80,7 @@ spring:
 management:
   endpoint:
     health:
-      show-details: "ALWAYS"
+      show-details: when_authorized
     gateway:
       access: read_only
 

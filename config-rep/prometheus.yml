@@ -1,0 +1,67 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: bff-owner
+    metrics_path: /bff-owner-actuator/prometheus
+    static_configs:
+      - targets: ['boop-bff-owner:9091']
+        labels:
+          service: bff-owner
+
+  - job_name: bff-specialist
+    metrics_path: /bff-specialist-actuator/prometheus
+    static_configs:
+      - targets: ['boop-bff-specialist:9092']
+        labels:
+          service: bff-specialist
+
+  - job_name: pet-owners
+    metrics_path: /owners-actuator/prometheus
+    static_configs:
+      - targets: ['boop-pet-owners:9093']
+        labels:
+          service: pet-owners
+
+  - job_name: pet-specialists
+    metrics_path: /specialists-actuator/prometheus
+    static_configs:
+      - targets: ['boop-pet-specialists:9094']
+        labels:
+          service: pet-specialists
+
+  - job_name: service-marketplace
+    metrics_path: /service-marketplace-actuator/prometheus
+    static_configs:
+      - targets: ['boop-service-marketplace:9095']
+        labels:
+          service: service-marketplace
+
+  - job_name: file-storage
+    metrics_path: /file-storage-actuator/prometheus
+    static_configs:
+      - targets: ['boop-file-storage-service:9096']
+        labels:
+          service: file-storage
+
+  - job_name: owner-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['boop-owner-gateway:9097']
+        labels:
+          service: owner-gateway
+
+  - job_name: specialist-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['boop-specialist-gateway:9098']
+        labels:
+          service: specialist-gateway
+
+  - job_name: keycloak-admin
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['boop-keycloak-admin:9099']
+        labels:
+          service: keycloak-admin
