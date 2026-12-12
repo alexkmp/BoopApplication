@@ -1,0 +1,9 @@
+# Normalize text files in the repository, not in the working tree.
+* text=auto eol=lf
+
+# Windows launchers must keep CRLF on checkout.
+*.bat text eol=crlf
+
+# POSIX launchers/scripts use LF.
+gradlew text eol=lf
+*.sh text eol=lf

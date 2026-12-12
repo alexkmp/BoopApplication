@@ -1,0 +1,20 @@
+spring:
+  main:
+    banner-mode: off
+  kafka:
+    admin:
+      fail-fast: false
+    listener:
+      auto-startup: false
+management:
+  tracing:
+    export:
+      enabled: false
+logging:
+  level:
+    com.boop: INFO
+jwt:
+  auth:
+    converter:
+      resource-id: boop-application-client
+      principle-attribute: preferred_username

@@ -55,10 +55,10 @@ management:
     gateway:
       access: read_only
   tracing:
-    enabled: true
     sampling:
       probability: 1.0
     export:
+      enabled: true
       zipkin:
         endpoint: http://${zipkin.host}:9411/api/v2/spans
 

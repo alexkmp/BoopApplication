@@ -1,0 +1,15 @@
+spring:
+  main:
+    banner-mode: off
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+management:
+  tracing:
+    export:
+      enabled: false
+logging:
+  level:
+    com.boop: INFO

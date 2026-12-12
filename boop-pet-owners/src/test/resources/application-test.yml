@@ -1,0 +1,28 @@
+spring:
+  main:
+    banner-mode: off
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+  kafka:
+    admin:
+      fail-fast: false
+    listener:
+      auto-startup: false
+  data:
+    redis:
+      password: test
+management:
+  tracing:
+    export:
+      enabled: false
+logging:
+  level:
+    com.boop: INFO
+jwt:
+  auth:
+    converter:
+      resource-id: boop-application-client
+      principle-attribute: preferred_username
