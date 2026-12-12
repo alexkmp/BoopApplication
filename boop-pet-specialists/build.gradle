@@ -42,7 +42,7 @@ dependencies {
 	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${openApiVersion}"
 
 	implementation 'io.micrometer:micrometer-registry-prometheus'
-	implementation 'org.springframework.boot:spring-boot-starter-zipkin'
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
 
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 
