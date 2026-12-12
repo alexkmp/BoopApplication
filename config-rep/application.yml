@@ -76,13 +76,13 @@ management:
     tracing:
       export:
         otlp:
-          endpoint: http://${tempo.host}:4318/v1/traces
+          endpoint: http://${jaeger.host}:4318/v1/traces
           transport: http
 
 keycloak:
   realm: boop-app-realm
   host: localhost
-tempo:
+jaeger:
   host: localhost
 
 redis:
@@ -113,5 +113,5 @@ api:
 ---
 spring.config.activate.on-profile: docker
 keycloak.host: keycloak
-tempo.host: tempo
+jaeger.host: jaeger
 #keycloak.host: keycloak.hands-on.svc.cluster.local

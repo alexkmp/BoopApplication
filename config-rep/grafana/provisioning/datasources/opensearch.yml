@@ -15,8 +15,3 @@ datasources:
       logLevelField: level
       pplEnabled: true
       flavor: opensearch
-      dataLinks:
-        - field: traceId
-          title: Trace
-          datasourceUid: tempo
-          url: '$${__value.raw}'

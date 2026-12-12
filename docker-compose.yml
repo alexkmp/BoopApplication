@@ -434,14 +434,13 @@ services:
       - --storage.tsdb.retention.time=7d
       - --storage.tsdb.retention.size=256MB
       - --web.enable-lifecycle
-      - --web.enable-remote-write-receiver
     restart: unless-stopped
 
 
   grafana:
     image: grafana/grafana:13.2.8
     container_name: grafana
-    mem_limit: 384m
+    mem_limit: 512m
     cpus: 2.0
     restart: unless-stopped
     environment:
@@ -460,12 +459,10 @@ services:
     depends_on:
       - prometheus
 
-  tempo:
-    image: grafana/tempo:2.10.11
-    container_name: tempo
-    mem_limit: 384m
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: jaeger
+    mem_limit: 256m
     restart: unless-stopped
-    command: ["-config.file=/etc/tempo/tempo.yaml"]
-    volumes:
-      - $PWD/config-rep/tempo.yaml:/etc/tempo/tempo.yaml:ro
-      - $PWD/data/tempo-data:/var/tempo
+    ports:
+      - "127.0.0.1:16686:16686"
