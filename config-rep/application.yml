@@ -66,13 +66,23 @@ management:
       probability: 1.0
     export:
       enabled: true
-      zipkin:
-        endpoint: http://${zipkin.host}:9411/api/v2/spans
+      otlp:
+        enabled: true
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://${tempo.host}:4318/v1/traces
+          transport: http
 
 keycloak:
   realm: boop-app-realm
   host: localhost
-zipkin:
+tempo:
   host: localhost
 
 redis:
@@ -103,6 +113,5 @@ api:
 ---
 spring.config.activate.on-profile: docker
 keycloak.host: keycloak
-zipkin.host: zipkin-server
+tempo.host: tempo
 #keycloak.host: keycloak.hands-on.svc.cluster.local
-#zipkin.host: zipkin-server.hands-on.svc.cluster.local

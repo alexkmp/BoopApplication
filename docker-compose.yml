@@ -10,16 +10,6 @@ services:
     environment:
       FLOCI_STORAGE_MODE: hybrid
 
-  zipkin-server:
-    image: openzipkin/zipkin
-#    restart: always
-    mem_limit: 1024m
-    restart: unless-stopped
-    environment:
-      - STORAGE_TYPE=mem
-    ports:
-      - "9411:9411"
-
   postgres:
     image: postgres
     container_name: postgres
@@ -444,13 +434,15 @@ services:
       - --storage.tsdb.retention.time=7d
       - --storage.tsdb.retention.size=256MB
       - --web.enable-lifecycle
+      - --web.enable-remote-write-receiver
     restart: unless-stopped
 
 
   grafana:
     image: grafana/grafana:13.2.8
     container_name: grafana
-    mem_limit: 256m
+    mem_limit: 384m
+    cpus: 2.0
     restart: unless-stopped
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
@@ -458,6 +450,7 @@ services:
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_AUTH_ANONYMOUS_ENABLED=false
       - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_PLUGINS_PREINSTALL=grafana-opensearch-datasource@2.34.9
     volumes:
       - $PWD/config-rep/grafana/provisioning:/etc/grafana/provisioning:ro
       - $PWD/config-rep/grafana/dashboards:/var/lib/grafana/dashboards:ro
@@ -466,3 +459,13 @@ services:
       - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
+
+  tempo:
+    image: grafana/tempo:2.10.11
+    container_name: tempo
+    mem_limit: 384m
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - $PWD/config-rep/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - $PWD/data/tempo-data:/var/tempo

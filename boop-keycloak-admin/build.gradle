@@ -41,7 +41,7 @@ dependencies {
 	implementation "net.logstash.logback:logstash-logback-encoder:${logbackVersion}"
 
 	implementation "net.devh:grpc-server-spring-boot-starter:${grpcStarterVersion}"
-	implementation 'org.springframework.boot:spring-boot-starter-zipkin'
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
 
 	implementation "jakarta.validation:jakarta.validation-api:${jakartaValidationApiVersion}"
 	implementation "org.hibernate:hibernate-validator:${hibernateValidatorVersion}"
