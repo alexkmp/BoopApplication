@@ -3,14 +3,20 @@ spring:
     banner-mode: off
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
   liquibase:
     enabled: true
+    change-log: classpath:/db/changelog/changelog-master.xml
   kafka:
     admin:
       fail-fast: false
     listener:
       auto-startup: false
+    topic-configs:
+      primary:
+        topic-name: specialist-topic
+        partition-count: 1
+        replica-count: 1
   data:
     redis:
       password: test
@@ -26,3 +32,11 @@ jwt:
     converter:
       resource-id: boop-application-client
       principle-attribute: preferred_username
+
+redis:
+  ttl:
+    owner.byId: 10
+    owner.byLogin: 20
+    specialist.byId: 10
+    specialist.byLogin: 20
+    service-claim: 10

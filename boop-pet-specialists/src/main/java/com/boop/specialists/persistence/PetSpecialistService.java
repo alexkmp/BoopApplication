@@ -64,7 +64,7 @@ public class PetSpecialistService {
         return petSpecialistMapper.toResponse(petSpecialistRepository.save(specialist));
     }
 
-    @CachePut(value = "specialist,byId", key = "#result.id()")
+    @CachePut(value = "specialist.byId", key = "#result.id()")
     public PetSpecialistDataFullResponse update(Long id, PetSpecialistRequest petSpecialistRequest) throws BoopNotFoundException {
         log.debug("Update pet specialist with id: {}, request: {}", id, petSpecialistRequest);
         PetSpecialist specialist = petSpecialistRepository.findById(id).orElseThrow(
