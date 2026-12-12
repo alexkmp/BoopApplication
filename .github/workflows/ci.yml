@@ -30,7 +30,22 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run unit tests
-        run: ./gradlew testAll --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            echo "Gradle attempt ${attempt}"
+            if ./gradlew testAll --no-daemon --stacktrace 2>&1 | tee "gradle-${attempt}.log"; then
+              exit 0
+            fi
+            if ! grep -Eq "429|Too Many Requests" "gradle-${attempt}.log"; then
+              echo "Non-network failure; not retrying."
+              exit 1
+            fi
+            sleep $((attempt * 20))
+          done
+          echo "Gradle failed after 3 attempts"
+          exit 1
 
       - name: Upload JaCoCo reports
         if: always()
