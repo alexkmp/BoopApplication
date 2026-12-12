@@ -450,7 +450,8 @@ services:
   grafana:
     image: grafana/grafana:13.2.8
     container_name: grafana
-    mem_limit: 256m
+    mem_limit: 512m
+    cpus: 2.0
     restart: unless-stopped
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
@@ -458,6 +459,7 @@ services:
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_AUTH_ANONYMOUS_ENABLED=false
       - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_PLUGINS_PREINSTALL=grafana-opensearch-datasource@2.34.9
     volumes:
       - $PWD/config-rep/grafana/provisioning:/etc/grafana/provisioning:ro
       - $PWD/config-rep/grafana/dashboards:/var/lib/grafana/dashboards:ro
@@ -466,3 +468,11 @@ services:
       - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: jaeger
+    mem_limit: 256m
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16686:16686"
