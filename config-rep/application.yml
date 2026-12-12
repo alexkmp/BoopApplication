@@ -115,4 +115,3 @@ spring.config.activate.on-profile: docker
 keycloak.host: keycloak
 jaeger.host: jaeger
 #keycloak.host: keycloak.hands-on.svc.cluster.local
-#zipkin.host: zipkin-server.hands-on.svc.cluster.local

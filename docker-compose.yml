@@ -10,16 +10,6 @@ services:
     environment:
       FLOCI_STORAGE_MODE: hybrid
 
-  zipkin-server:
-    image: openzipkin/zipkin
-#    restart: always
-    mem_limit: 1024m
-    restart: unless-stopped
-    environment:
-      - STORAGE_TYPE=mem
-    ports:
-      - "9411:9411"
-
   postgres:
     image: postgres
     container_name: postgres
