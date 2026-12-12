@@ -46,7 +46,7 @@ dependencies {
 	implementation "io.awspring.cloud:spring-cloud-aws-s3:${springCloudAwsVersion}"
 
 	implementation 'io.micrometer:micrometer-registry-prometheus'
-	implementation 'org.springframework.boot:spring-boot-starter-zipkin'
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
 
 	implementation group: 'io.netty', name: 'netty-resolver-dns-native-macos', classifier: 'osx-aarch_64'
 	implementation "net.logstash.logback:logstash-logback-encoder:${logbackVersion}"

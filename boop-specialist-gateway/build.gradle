@@ -42,7 +42,7 @@ dependencies {
 	implementation 'org.springframework.retry:spring-retry'
 
 	implementation 'io.micrometer:micrometer-registry-prometheus'
-	implementation 'org.springframework.boot:spring-boot-starter-zipkin'
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
 
 	implementation "net.logstash.logback:logstash-logback-encoder:${logbackVersion}"
 
