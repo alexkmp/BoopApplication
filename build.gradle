@@ -1,0 +1,46 @@
+// P0.4 / T0: shared test conventions for all Java subprojects.
+// Module plugin versions and application dependencies stay in each module.
+subprojects {
+    plugins.withId('java') {
+        apply plugin: 'jacoco'
+
+        tasks.withType(Test).configureEach {
+            useJUnitPlatform()
+            testLogging {
+                events 'failed'
+                exceptionFormat 'full'
+            }
+        }
+
+        tasks.named('test') {
+            useJUnitPlatform { excludeTags 'integration', 'e2e' }
+            finalizedBy 'jacocoTestReport'
+        }
+
+        tasks.register('integrationTest', Test) {
+            description = 'Integration tests with Testcontainers'
+            group = 'verification'
+            testClassesDirs = sourceSets.test.output.classesDirs
+            classpath = sourceSets.test.runtimeClasspath
+            useJUnitPlatform { includeTags 'integration' }
+            shouldRunAfter tasks.named('test')
+        }
+
+        jacoco {
+            toolVersion = '0.8.14'
+        }
+    }
+}
+
+// Aggregate tasks for CI; task paths are resolved after subprojects are configured.
+tasks.register('testAll') {
+    group = 'verification'
+    description = 'Runs unit tests in every subproject'
+    dependsOn subprojects.collect { "${it.path}:test" }
+}
+
+tasks.register('integrationTestAll') {
+    group = 'verification'
+    description = 'Runs integration tests in every subproject'
+    dependsOn subprojects.collect { "${it.path}:integrationTest" }
+}
