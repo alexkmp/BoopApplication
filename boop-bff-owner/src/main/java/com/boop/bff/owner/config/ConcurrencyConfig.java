@@ -22,7 +22,7 @@ public class ConcurrencyConfig {
      * Virtual-thread executor for concurrent outgoing calls. Wrapping with
      * ContextExecutorService captures ThreadLocal context (tracing, MDC) at
      * submit time and restores it in the worker thread, so traceIds in logs
-     * and Zipkin spans stay connected across the parallel calls.
+     * and tracing spans stay connected across the parallel calls.
      */
     @Bean(destroyMethod = "shutdown")
     ExecutorService bffCallExecutor() {

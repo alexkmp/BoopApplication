@@ -42,17 +42,17 @@ Keycloak (realm `boop-app-realm`) is the OIDC provider. Gateways act as OAuth2 c
 
 ### Observability
 
-- **Zipkin** — distributed tracing (micrometer tracing, 100% sampling)
+- **Jaeger v2** — distributed tracing via OTLP (Micrometer Tracing, 100% sampling), UI `http://127.0.0.1:16686`
 - **Prometheus** — metrics via micrometer-registry-prometheus and actuator
 - **Logging** — JSON logs (logstash-logback-encoder) → **Logstash** → **OpenSearch** with Dashboards (port 5601) and an ISM retention policy
 
 ## Infrastructure (`docker-compose.yml`)
 
-Supporting services: Zipkin (9411), PostgreSQL (5432), Redis (6379), Keycloak (8080), 3-node Kafka + Kafka UI (8082), OpenSearch (9200) + Dashboards (5601) + Logstash (5044). Application services are built from each module's Dockerfile and share configuration mounted from `config-rep/`. Secrets (PostgreSQL/Redis/Keycloak passwords, SSL keystore) come from a `.env` file.
+Supporting services: Jaeger (16686), PostgreSQL (5432), Redis (6379), Keycloak (8080), 3-node Kafka + Kafka UI (8082), OpenSearch (9200) + Dashboards (5601) + Logstash (5044). Application services are built from each module's Dockerfile and share configuration mounted from `config-rep/`. Secrets (PostgreSQL/Redis/Keycloak passwords, SSL keystore) come from a `.env` file.
 
 ## Tech stack
 
-Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring Cloud Gateway, gRPC + protobuf, Kafka (KRaft), PostgreSQL + Spring Data JPA (+ hypersistence-utils) + Liquibase, Redis, Keycloak / OAuth2 / JWT, Lombok, springdoc-openapi (Swagger UI), Micrometer + Prometheus + Zipkin, OpenSearch + Logstash, Docker Compose.
+Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring Cloud Gateway, gRPC + protobuf, Kafka (KRaft), PostgreSQL + Spring Data JPA (+ hypersistence-utils) + Liquibase, Redis, Keycloak / OAuth2 / JWT, Lombok, springdoc-openapi (Swagger UI), Micrometer + Prometheus + Jaeger (OTLP), OpenSearch + Logstash, Docker Compose.
 
 ## Build and run
 
@@ -61,7 +61,7 @@ Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring Cloud Gateway, gRPC + 
 docker compose up -d     # infrastructure + application services
 ```
 
-Key ports: owner gateway 8443, specialist gateway 8444, service marketplace 8088, file storage 8089, Keycloak 8080, Kafka UI 8082, OpenSearch Dashboards 5601, Zipkin 9411.
+Key ports: owner gateway 8443, specialist gateway 8444, service marketplace 8088, file storage 8089, Keycloak 8080, Kafka UI 8082, OpenSearch Dashboards 5601, Jaeger UI 16686.
 
 ## Notes
 
