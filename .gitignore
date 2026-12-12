@@ -36,13 +36,8 @@ out/
 .vscode/
 
 .env
-os-data/
-floci-aws/
-kafka/
 /keycloak/
 keystore/
-postgres/pg_volume
-redis/data
 sql_scripts/
 .DS_Store
 description.md
@@ -51,3 +46,5 @@ plan/
 .vibe/
 /postman
 /smoke-stage5
+# Container runtime data (root bind)
+/data/
