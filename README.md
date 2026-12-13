@@ -59,7 +59,7 @@ PostgreSQL runs one instance with four databases and dedicated roles:
 - `pet_service_marketplace_db` / `boop_service_marketplace`
 - `file_storage_db` / `boop_file_storage`
 
-Roles and databases are initialized by `postgres/init-scripts/init.sql`. Each domain service owns its schema and applies Liquibase changelogs at startup. Redis caches lookups with configurable TTLs (`redis.ttl.*`). File content is stored in floci; metadata remains in PostgreSQL.
+Roles and databases are initialized by `postgres/init-scripts/01-init.sql`. Each domain service owns its schema and applies Liquibase changelogs at startup. Redis caches lookups with configurable TTLs (`redis.ttl.*`). File content is stored in floci; metadata remains in PostgreSQL.
 
 Persistent local data is bind-mounted under `./data/<name>` (PostgreSQL, Redis, Keycloak, Kafka, OpenSearch, Prometheus, Grafana, floci). The directory is git-ignored.
 
@@ -70,13 +70,13 @@ Keycloak (realm `boop-app-realm`) is the OIDC provider. Gateways act as OAuth2 c
 ## Observability
 
 - **Traces — Jaeger v2.** All services export OTLP to `http://jaeger:4318/v1/traces`; sampling is 100%. Jaeger all-in-one provides the UI at `http://127.0.0.1:16686`, trace search, and System Architecture / Deep Dependency Graph service maps. Storage is in-memory: traces are lost when Jaeger restarts.
-- **Metrics — Prometheus + Grafana.** Actuator exposes `health,info,prometheus` on an internal management port per service. Prometheus scrapes all services; Grafana is available at `http://127.0.0.1:3000` with the `Boop — Metrics` dashboard (golden signals, JVM, circuit breakers, HTTP/gRPC, Hikari, cache, Kafka).
+- **Metrics — Prometheus + Grafana.** Actuator exposes `health,info,prometheus` on an internal management port per service. Prometheus scrapes all services plus PostgreSQL, Redis, and Kafka exporters; Grafana is available at `http://127.0.0.1:3000` with `Boop — Metrics` (application/JVM) and `Boop — Infrastructure` (database, cache, broker) dashboards.
 - **Logs — Logstash + OpenSearch.** JSON logs go to Logstash, then to OpenSearch (`app-logs-*`). OpenSearch Dashboards: `http://127.0.0.1:5601`.
 - **Management ports are internal only:** BFF owner 9091, BFF specialist 9092, owners 9093, specialists 9094, marketplace 9095, file storage 9096, owner gateway 9097, specialist gateway 9098, keycloak-admin 9099.
 
 ## Infrastructure (`docker-compose.yml`)
 
-Supporting services: Jaeger, PostgreSQL, Redis, Keycloak, 3-node Kafka + Kafka UI, OpenSearch + Dashboards, Logstash, Prometheus, Grafana, and floci S3.
+Supporting services: Jaeger, PostgreSQL, Redis, Keycloak, 3-node Kafka + Kafka UI, OpenSearch + Dashboards, Logstash, Prometheus, Grafana, PostgreSQL/Redis/Kafka exporters, and floci S3.
 
 | Entry point | Address |
 |---|---|
@@ -95,6 +95,10 @@ Supporting services: Jaeger, PostgreSQL, Redis, Keycloak, 3-node Kafka + Kafka U
 
 Application images are built from each module's Dockerfile and share configuration mounted from `config-rep/`. Secrets (PostgreSQL/Redis/Keycloak passwords, SSL keystore) come from a local `.env` file.
 
+### PostgreSQL monitoring credentials
+
+The `postgres-exporter` connects as the read-only monitoring role `boop_monitor`. Set `POSTGRES_MONITOR_PASSWORD` in `.env`; there is no built-in default. The same variable is used by `postgres/init-scripts/02-monitoring.sh`, which creates the role, grants `pg_monitor`, and grants `CONNECT` on all four application databases when PostgreSQL initializes a fresh data directory. On an existing `./data/postgres-data`, create the role and grant manually using the SQL in that script.
+
 ## Tech stack
 
 Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring MVC + virtual threads, Spring Cloud Gateway Server MVC, gRPC + protobuf, Kafka (KRaft), PostgreSQL + Spring Data JPA (+ hypersistence-utils) + Liquibase, Redis, Keycloak / OAuth2 / JWT, Lombok, springdoc-openapi (Swagger UI), Micrometer + Prometheus + Jaeger (OTLP), OpenSearch + Logstash, Docker Compose.
@@ -106,7 +110,7 @@ Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring MVC + virtual threads,
 docker compose up -d     # infrastructure + application services
 ```
 
-For a local run, Java 25 and Docker are required. Create `.env` with the required passwords/secrets before starting the stack. The first start also initializes PostgreSQL databases, Kafka topics, and OpenSearch.
+For a local run, Java 25 and Docker are required. Create `.env` with the required passwords/secrets before starting the stack, including `POSTGRES_MONITOR_PASSWORD` for the infrastructure exporters. The first start also initializes PostgreSQL databases, Kafka topics, and OpenSearch.
 
 Useful test commands:
 
