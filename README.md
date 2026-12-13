@@ -2,57 +2,102 @@
 
 A pet-care service marketplace built as a microservice system on Java 25 and Spring Boot 4.
 
-Pet owners can use the service marketplace to find pet sitters, vets, and other specialists, keep a pet diary with medical examinations and actions, and manage their pets' profiles. Pet-care specialists can offer their services, list specializations and work experience, and bid on job requests posted by pet owners.
+Pet owners use the marketplace to find pet sitters, vets, and other specialists, keep a pet diary with medical examinations and actions, and manage their pets' profiles. Pet-care specialists offer services, list specializations and work experience, and bid on job requests posted by owners.
 
 ## Architecture
 
-The project is split by domain: owners and specialists each get their own BFF service and API gateway, while the domain services communicate asynchronously via Kafka and synchronously via gRPC.
+The system is split by domain. Owners and specialists each have their own API gateway and BFF; domain services communicate asynchronously through Kafka and synchronously through REST or gRPC. All services are stateless Spring MVC applications running on virtual threads.
+
+```text
+client
+  │  HTTPS + OAuth2
+  ▼
+owner-gateway / specialist-gateway
+  │
+  ▼
+bff-owner / bff-specialist
+  │  REST + gRPC
+  ├──────────────► pet-owners / pet-specialists / service-marketplace
+  ├──────────────► file-storage
+  └──────────────► keycloak-admin ──► Keycloak Admin API
+
+pet-owners / pet-specialists / service-marketplace ──► Kafka
+service-marketplace ──► transactional outbox ──► Kafka
+```
 
 ### Modules (see `settings.gradle`)
 
 | Module | Type | Purpose |
 |---|---|---|
 | `boop-api` | library | Shared API: protobuf schemas (`message-types.proto`, `keycloak-admin.proto`), generated gRPC stubs, OpenAPI contracts |
-| `boop-core` | library | Shared infrastructure: Kafka topics and error handling, Redis caching, Jackson config, exception handling, Keycloak API client |
+| `boop-core` | library | Shared infrastructure: Kafka topics and error handling, Redis caching, Jackson and exception configuration, ingress protection (rate limiter/bulkhead), Keycloak API client |
 | `boop-security-oauth2` | library | JWT converter and token utilities for Keycloak (OAuth2 resource server) |
-| `boop-owner-gateway` | gateway | Spring Cloud Gateway for owners with TLS, OAuth2, and resilience4j circuit breakers (port 8443) |
-| `boop-specialist-gateway` | gateway | Spring Cloud Gateway for specialists (port 8444) |
-| `boop-bff-owner` | BFF | Backend-for-frontend for owners: aggregates domain services, OAuth2 client + resource server, Kafka |
+| `boop-owner-gateway` | gateway | Spring MVC gateway for owners with TLS, OAuth2, and resilience4j circuit breakers (port 8443) |
+| `boop-specialist-gateway` | gateway | Spring MVC gateway for specialists (port 8444 on the host, 8443 in the container) |
+| `boop-bff-owner` | BFF | Backend-for-frontend for owners: aggregates domain services over `RestClient`, OAuth2 client + resource server, Kafka, circuit breakers |
 | `boop-bff-specialist` | BFF | Backend-for-frontend for specialists, same stack |
 | `boop-pet-owners` | domain service | Owner and pet data: PetOwner, Pet, PetBreed, Note (diary), MedicalExamination, MedicalAction; JPA/PostgreSQL, Redis cache |
 | `boop-pet-specialists` | domain service | Specialist data: PetSpecialist, Specialization, SpecialistService, WorkExperience; JPA/PostgreSQL, Redis cache |
-| `boop-service-marketplace` | domain service | Marketplace: ServiceClaim, SpecialistBid, ServiceReview; uses the transactional outbox pattern (OutboxEvent + OutboxPoller) for reliable Kafka publishing |
-| `boop-file-storage-service` | domain service | User file storage: metadata in PostgreSQL (document_name, description, document_type, user_id, mime_type, file_size), file content in an S3-compatible store (floci) via S3Template |
-| `boop-keycloak-admin` | service | Keycloak administration exposed as a gRPC service, contract defined in `boop-api` |
+| `boop-service-marketplace` | domain service | Marketplace: ServiceClaim, SpecialistBid, ServiceReview; transactional outbox (OutboxEvent + OutboxPoller) for reliable Kafka publishing |
+| `boop-file-storage-service` | domain service | File storage: metadata in PostgreSQL, content in an S3-compatible store (floci) via `S3Template` |
+| `boop-keycloak-admin` | service | Keycloak administration exposed as a gRPC service; contract in `boop-api` |
 
 ### Inter-service communication
 
-- **Kafka** (3-broker KRaft cluster) — asynchronous events. Topics: `owner-topic`, `specialist-topic`, `service-marketplace-topic` (3 partitions, 3 replicas each) plus a `service-marketplace-topic-dlt` dead letter topic. Consumer groups include `byLogin`, `updated`, `deleted`, `pet-owners`, `pet-specialists`. Events (`com.boop.event.*`) are serialized as JSON with type headers.
-- **gRPC** (`net.devh` grpc-spring-boot-starter) — synchronous calls, e.g. BFF to `boop-keycloak-admin` for user management.
-- **S3 (floci)** — file storage for `boop-file-storage-service`: file content in an S3-compatible store (endpoint `http://localhost:4566`, `http://floci-aws:4566` in the docker profile), metadata in PostgreSQL. API contract is `FileStorageOperations` in `boop-api`; Swagger UI at `/file-storage/openapi/swagger-ui.html`.
-- **Transactional outbox** in the marketplace: events are stored in the database alongside business data and published by a poller; failures go to the DLT.
+- **Kafka** (3-broker KRaft cluster) — asynchronous events. Topics: `owner-topic`, `specialist-topic`, `service-marketplace-topic` (3 partitions, 3 replicas each) plus `service-marketplace-topic-dlt`. Consumer groups include `byLogin`, `updated`, `deleted`, `pet-owners`, and `pet-specialists`. Events (`com.boop.event.*`) are JSON with type headers.
+- **REST** — BFF-to-domain calls use `RestClient` with resilience4j circuit breakers and timeouts.
+- **gRPC** (`net.devh` grpc-spring-boot-starter) — synchronous calls such as BFF to `boop-keycloak-admin`.
+- **S3 (floci)** — file content for `boop-file-storage-service`; metadata stays in PostgreSQL. Endpoint is `http://localhost:4566` on the host and `http://floci-aws:4566` in Docker. Swagger UI: `/file-storage/openapi/swagger-ui.html`.
+- **Transactional outbox** in the marketplace: events are written alongside business data and published by a poller; failures are routed to the DLT.
 
-### Data
+## Data and storage
 
-PostgreSQL with separate roles and databases per domain (`boop_pet_owner`, `boop_pet_specialist`, `boop_service_marketplace`; created via `postgres/init-scripts/init.sql`). Each domain service manages its schema with Liquibase; changelogs are applied at application startup. Redis caches lookups with configurable TTLs (`redis.ttl.*`).
+PostgreSQL runs one instance with four databases and dedicated roles:
 
-### Security
+- `pet_owner_db` / `boop_pet_owner`
+- `pet_specialist_db` / `boop_pet_specialist`
+- `pet_service_marketplace_db` / `boop_service_marketplace`
+- `file_storage_db` / `boop_file_storage`
 
-Keycloak (realm `boop-app-realm`) is the OIDC provider. Gateways act as OAuth2 clients and resource servers; domain services are resource servers with the JWT converter from `boop-security-oauth2`. `boop-keycloak-admin` wraps the Keycloak Admin API behind gRPC.
+Roles and databases are initialized by `postgres/init-scripts/init.sql`. Each domain service owns its schema and applies Liquibase changelogs at startup. Redis caches lookups with configurable TTLs (`redis.ttl.*`). File content is stored in floci; metadata remains in PostgreSQL.
 
-### Observability
+Persistent local data is bind-mounted under `./data/<name>` (PostgreSQL, Redis, Keycloak, Kafka, OpenSearch, Prometheus, Grafana, floci). The directory is git-ignored.
 
-- **Jaeger v2** — distributed tracing via OTLP (Micrometer Tracing, 100% sampling), UI `http://127.0.0.1:16686`
-- **Prometheus** — metrics via micrometer-registry-prometheus and actuator
-- **Logging** — JSON logs (logstash-logback-encoder) → **Logstash** → **OpenSearch** with Dashboards (port 5601) and an ISM retention policy
+## Security
+
+Keycloak (realm `boop-app-realm`) is the OIDC provider. Gateways act as OAuth2 clients and resource servers; domain services are resource servers using the JWT converter from `boop-security-oauth2`. `boop-keycloak-admin` wraps the Keycloak Admin API behind gRPC.
+
+## Observability
+
+- **Traces — Jaeger v2.** All services export OTLP to `http://jaeger:4318/v1/traces`; sampling is 100%. Jaeger all-in-one provides the UI at `http://127.0.0.1:16686`, trace search, and System Architecture / Deep Dependency Graph service maps. Storage is in-memory: traces are lost when Jaeger restarts.
+- **Metrics — Prometheus + Grafana.** Actuator exposes `health,info,prometheus` on an internal management port per service. Prometheus scrapes all services; Grafana is available at `http://127.0.0.1:3000` with the `Boop — Metrics` dashboard (golden signals, JVM, circuit breakers, HTTP/gRPC, Hikari, cache, Kafka).
+- **Logs — Logstash + OpenSearch.** JSON logs go to Logstash, then to OpenSearch (`app-logs-*`). OpenSearch Dashboards: `http://127.0.0.1:5601`.
+- **Management ports are internal only:** BFF owner 9091, BFF specialist 9092, owners 9093, specialists 9094, marketplace 9095, file storage 9096, owner gateway 9097, specialist gateway 9098, keycloak-admin 9099.
 
 ## Infrastructure (`docker-compose.yml`)
 
-Supporting services: Jaeger (16686), PostgreSQL (5432), Redis (6379), Keycloak (8080), 3-node Kafka + Kafka UI (8082), OpenSearch (9200) + Dashboards (5601) + Logstash (5044). Application services are built from each module's Dockerfile and share configuration mounted from `config-rep/`. Secrets (PostgreSQL/Redis/Keycloak passwords, SSL keystore) come from a `.env` file.
+Supporting services: Jaeger, PostgreSQL, Redis, Keycloak, 3-node Kafka + Kafka UI, OpenSearch + Dashboards, Logstash, Prometheus, Grafana, and floci S3.
+
+| Entry point | Address |
+|---|---|
+| Owner gateway | `https://localhost:8443` |
+| Specialist gateway | `https://localhost:8444` |
+| Service marketplace | `http://localhost:8088` |
+| File storage | `http://localhost:8089` |
+| Keycloak | `http://localhost:8080` |
+| Kafka UI | `http://localhost:8082` |
+| OpenSearch | `http://localhost:9200` |
+| OpenSearch Dashboards | `http://localhost:5601` |
+| Prometheus | `http://127.0.0.1:9090` |
+| Grafana | `http://127.0.0.1:3000` |
+| Jaeger UI | `http://127.0.0.1:16686` |
+| floci S3 | `http://localhost:4566` |
+
+Application images are built from each module's Dockerfile and share configuration mounted from `config-rep/`. Secrets (PostgreSQL/Redis/Keycloak passwords, SSL keystore) come from a local `.env` file.
 
 ## Tech stack
 
-Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring Cloud Gateway, gRPC + protobuf, Kafka (KRaft), PostgreSQL + Spring Data JPA (+ hypersistence-utils) + Liquibase, Redis, Keycloak / OAuth2 / JWT, Lombok, springdoc-openapi (Swagger UI), Micrometer + Prometheus + Jaeger (OTLP), OpenSearch + Logstash, Docker Compose.
+Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring MVC + virtual threads, Spring Cloud Gateway Server MVC, gRPC + protobuf, Kafka (KRaft), PostgreSQL + Spring Data JPA (+ hypersistence-utils) + Liquibase, Redis, Keycloak / OAuth2 / JWT, Lombok, springdoc-openapi (Swagger UI), Micrometer + Prometheus + Jaeger (OTLP), OpenSearch + Logstash, Docker Compose.
 
 ## Build and run
 
@@ -61,9 +106,18 @@ Java 25, Spring Boot 4.0.6, Spring Cloud 2025.1.1, Spring Cloud Gateway, gRPC + 
 docker compose up -d     # infrastructure + application services
 ```
 
-Key ports: owner gateway 8443, specialist gateway 8444, service marketplace 8088, file storage 8089, Keycloak 8080, Kafka UI 8082, OpenSearch Dashboards 5601, Jaeger UI 16686.
+For a local run, Java 25 and Docker are required. Create `.env` with the required passwords/secrets before starting the stack. The first start also initializes PostgreSQL databases, Kafka topics, and OpenSearch.
+
+Useful test commands:
+
+```bash
+./gradlew testAll
+./gradlew integrationTestAll
+```
 
 ## Notes
 
-- OpenSearch and Dashboards run with the security plugin disabled — for development only.
-- The Gradle wrapper and `sql_scripts/` are excluded from version control via `.gitignore`; a local Gradle installation is required.
+- OpenSearch and OpenSearch Dashboards run with the security plugin disabled — development only.
+- Keycloak and Kafka must be ready before dependent services start; restart the affected application services after infrastructure restarts.
+- Jaeger uses memory storage, so traces do not survive a Jaeger restart.
+- The Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/wrapper/`) is committed; use `./gradlew`. `sql_scripts/` is excluded from version control via `.gitignore`.
