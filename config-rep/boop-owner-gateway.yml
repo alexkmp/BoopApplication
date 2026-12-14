@@ -12,19 +12,6 @@ spring:
   threads:
     virtual:
       enabled: true
-  security:
-    oauth2:
-      client:
-        provider:
-          keycloak:
-            issuer-uri: http://${keycloak.host}:8080/realms/${keycloak.realm}
-        registration:
-          keycloak:
-            provider: keycloak
-            client-id: ${KEYCLOAK_OAUTH_CLIENT_ID}
-            client-secret: ${KEYCLOAK_OAUTH_CLIENT_SECRET}
-            authorization-grant-type: authorization_code
-            scope: openid,email,profile,roles
   cloud:
     gateway:
       globalcors:
@@ -73,7 +60,7 @@ spring:
                 - TokenRelay
 
             - id: keycloak-jwt-token
-              uri: http://keycloak
+              uri: http://keycloak:8080
               predicates:
                 - Path=/realms/boop-app-realm/protocol/openid-connect/token
 
@@ -85,18 +72,25 @@ management:
       access: read_only
 
 keycloak:
-  auth-server-url: http://${keycloak.host}:8080
+  auth-server-url: ${keycloak.public-url}
   client-id: ${KEYCLOAK_OAUTH_CLIENT_ID}
   client-secret: ${KEYCLOAK_OAUTH_CLIENT_SECRET}
 
 springdoc:
   cache:
     disabled: true
+  oAuthFlow:
+    authorizationUrl: ${keycloak.public-url}/realms/${keycloak.realm}/protocol/openid-connect/auth?prompt=login
+    tokenUrl: https://localhost:8443/realms/boop-app-realm/protocol/openid-connect/token
   api-docs:
     path: /openapi/v3/api-docs
   swagger-ui:
     enabled: true
     path: /openapi/swagger-ui.html
+    oauth2RedirectUrl: https://localhost:8443/openapi/swagger-ui/oauth2-redirect.html
+    oauth:
+      clientId: boop-spa-client
+      use-pkce-with-authorization-code-grant: true
     urls:
       - url: /openapi/v3/api-docs
         name: API Gateway Service
