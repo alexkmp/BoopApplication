@@ -108,12 +108,13 @@ springdoc:
   swagger-ui:
     enabled: true
     path: /bff-specialist/openapi/swagger-ui.html
+    oauth2RedirectUrl: https://localhost:8444/bff-specialist/openapi/swagger-ui/oauth2-redirect.html
     oauth:
-      clientId: ${KEYCLOAK_OAUTH_CLIENT_ID}
-      clientSecret: ${KEYCLOAK_OAUTH_CLIENT_SECRET}
+      clientId: boop-spa-client
+      use-pkce-with-authorization-code-grant: true
   oAuthFlow:
-    authorizationUrl: http://${keycloak.host}:8080/realms/${keycloak.realm}/protocol/openid-connect/auth
-    tokenUrl: http://${keycloak.host}:8080/realms/${keycloak.realm}/protocol/openid-connect/token
+    authorizationUrl: ${keycloak.public-url}/realms/${keycloak.realm}/protocol/openid-connect/auth?prompt=login
+    tokenUrl: https://localhost:8444/realms/boop-app-realm/protocol/openid-connect/token
 
 ---
 spring.config.activate.on-profile: docker

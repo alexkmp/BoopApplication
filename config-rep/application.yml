@@ -12,7 +12,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://${keycloak.host}:8080/realms/${keycloak.realm}
+          issuer-uri: ${keycloak.public-url}/realms/${keycloak.realm}
           jwk-set-uri: http://${keycloak.host}:8080/realms/${keycloak.realm}/protocol/openid-connect/certs
   kafka:
     bootstrapServers: kafka1:9092,kafka2:9092,kafka3:9092
@@ -82,6 +82,7 @@ management:
 keycloak:
   realm: boop-app-realm
   host: localhost
+  public-url: http://localhost:8080
 jaeger:
   host: localhost
 

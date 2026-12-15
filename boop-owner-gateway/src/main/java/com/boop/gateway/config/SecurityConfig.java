@@ -35,6 +35,8 @@ public class SecurityConfig {
                                 "/bff-owner/openapi/**",
                                 "/bff-owner/webjars/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/bff/pet-owners").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/realms/boop-app-realm/protocol/openid-connect/token").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(login -> login.successHandler(customSuccessHandler()))
